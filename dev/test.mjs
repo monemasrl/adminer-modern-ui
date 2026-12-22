@@ -119,6 +119,10 @@ await ev(`document.querySelector('#menuopen button').click()`); await sleep(200)
 // read only
 await size(1360, 900); await login('http://localhost:18438/', 'site_ro');
 await go(RO); await shot('readonly'); ok('read only: badge, no actions, no errors', await ev(`${visible('.badge.neutral')} && !document.querySelector('.db-actions') && !/denied/.test(document.querySelector('#content').innerText)`));
+ok('hidden language, logout and server', !await ev(visible('#lang, #logout, #breadcrumb a')));
+v = await ev(`(() => { const b = document.querySelector('.badge.preview'); return b && b.offsetHeight && b.textContent; })()`); ok('custom badge is printed as text', v === '<b>copy</b>', v);
+await go(RO + '&select=wp_posts'); v = await ev(`[...document.querySelectorAll('#breadcrumb a')].filter(e => e.offsetWidth).map(e => e.textContent).join()`); ok('breadcrumb without the server', v === 'site', v);
+await go(RO);
 v = await text('.nav-group:not(.nav-tables) a'); ok('read only: no import', v === 'All tables/SQL command/Export', v);
 for (const url of ['', '&select=wp_posts', '&table=wp_posts']) { await go(RO + url); v = await ev(`[...document.querySelectorAll('#content [name=drop], #content [name=delete], #content [name=save], #content .new-row, #content .links.hover, #content [name=import]')].filter(e => e.offsetHeight).length`); ok('read only: nothing which writes in ' + (url || 'the list'), v === 0, v); }
 await go(RO + '&sql='); await sql("INSERT INTO wp_users(user_login) VALUES('no')"); v = await text('#content .error'); ok('read only: the database refuses the write', /denied/.test(v), v);

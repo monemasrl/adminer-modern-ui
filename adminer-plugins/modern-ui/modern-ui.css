@@ -281,3 +281,9 @@ html {
 .rtl #menu, .rtl .logout { left: auto; right: 0; }
 .rtl #jump.fixed { right: auto; left: 32px; }
 @media (max-width: 800px) { .rtl #foot { left: auto; right: 0; } .rtl #menuopen { left: auto; right: 16px; } }
+
+/* options */
+.badge.preview { background: #F5F3FF; color: #5B21B6; }
+.modern-ui-no-lang #lang, .modern-ui-no-logout .logout, .modern-ui-no-server #breadcrumb > a:nth-of-type(2) { display: none; }
+.modern-ui-no-logout #menu { padding-bottom: 20px; }
+.modern-ui-no-server #breadcrumb > a:nth-of-type(3)::before { content: none; }

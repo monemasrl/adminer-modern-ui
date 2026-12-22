@@ -7,7 +7,7 @@
 */
 class AdminerModernUi extends Adminer\Plugin
 {
-    /** @var array{assets: string, readOnly: ?bool, hide: string[]} */
+    /** @var array{assets: string, readOnly: ?bool, hide: string[], badges: array<array{string, string}>} */
     private $options;
 
     /**
@@ -15,11 +15,13 @@ class AdminerModernUi extends Adminer\Plugin
     *   assets: URL of the modern-ui/ directory, with a trailing slash
     *   readOnly: null prints nothing, true or false prints a badge under the database name; true also hides the commands
     *     which write. It is NOT a protection: use a database user without write privileges.
-    *   hide: commands to hide, by URL parameter (sql, import, dump, database, privileges, create, view, ...)
+    *   hide: commands to hide, by URL parameter (sql, import, dump, database, privileges, create, view, ...); also lang, logout
+    *     and server (in the breadcrumb), useful if Adminer is opened by another application
+    *   badges: more badges under the database name, [text, tone], tone is neutral, warning or preview
     */
     public function __construct(array $options = [])
     {
-        $this->options = $options + ['assets' => 'adminer-plugins/modern-ui/', 'readOnly' => null, 'hide' => []];
+        $this->options = $options + ['assets' => 'adminer-plugins/modern-ui/', 'readOnly' => null, 'hide' => [], 'badges' => []];
     }
 
     private function readOnly(): bool
@@ -49,6 +51,9 @@ class AdminerModernUi extends Adminer\Plugin
     {
         // Adminer\JUSH is not defined yet on the pages without a connection
         echo ' modern-ui' . (defined('Adminer\JUSH') ? ' modern-ui-' . Adminer\JUSH : '') . ($this->readOnly() ? ' modern-ui-readonly' : '');
+        foreach (['lang', 'logout', 'server'] as $name) {
+            echo in_array($name, $this->options['hide'], true) ? " modern-ui-no-$name" : '';
+        }
     }
 
     public function navigation($missing)
@@ -79,6 +84,10 @@ class AdminerModernUi extends Adminer\Plugin
             echo $this->readOnly()
                 ? '<span class="badge neutral">' . $this->lang('Read only') . '</span>'
                 : '<span class="badge warning"><i></i>' . $this->lang('Read and write') . '</span>';
+        }
+        foreach ($this->options['badges'] as $badge) {
+            $tone = in_array($badge[1] ?? '', ['warning', 'preview'], true) ? $badge[1] : 'neutral';
+            echo "<span class='badge $tone'>" . Adminer\h($badge[0]) . '</span>';
         }
         echo "</div>\n";
 
@@ -112,7 +121,7 @@ class AdminerModernUi extends Adminer\Plugin
         echo $jump ? Adminer\script('jumpSections.unshift(...' . json_encode($jump, JSON_UNESCAPED_UNICODE) . ');') : '';
 
         echo '<div class="nav-foot">';
-        if (function_exists('Adminer\switch_lang')) { // not in the single language builds
+        if (!in_array('lang', $this->options['hide'], true) && function_exists('Adminer\switch_lang')) { // not in the single language builds
             Adminer\switch_lang();
         }
         // #version is filled by Adminer when a new version is available

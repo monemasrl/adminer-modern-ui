@@ -1,3 +1,7 @@
 <?php
 // Copied to adminer-plugins.php next to Adminer. Plugins without configuration don't need this file.
-return [new AdminerModernUi(['readOnly' => true])];
+return [new AdminerModernUi([
+    'readOnly' => true,
+    'hide' => ['lang', 'logout', 'server'],
+    'badges' => [['<b>copy</b>', 'preview']],
+])];
