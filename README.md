@@ -10,6 +10,11 @@ unmodified and can be updated on its own.
 |---|---|
 | ![Data](docs/data.png) | ![Structure](docs/structure.png) |
 
+![Database schema](docs/schema.png)
+
+The database schema draws the declared foreign keys. WordPress does not declare any: the known relations of its core tables
+are drawn as dashed lines, only in this page and without changing the database.
+
 ## Install
 
 Copy the `adminer-plugins/` directory next to your `adminer.php`:

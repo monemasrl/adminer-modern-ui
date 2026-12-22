@@ -10,6 +10,26 @@ class AdminerModernUi extends Adminer\Plugin
     /** @var array{assets: string, readOnly: ?bool, hide: string[], badges: array<array{string, string}>} */
     private $options;
 
+    /** @var array<array{string, string}> table and column of the references of WordPress drawn in the database schema */
+    private $wordpress = [];
+
+    /** References between the core tables of WordPress, which does not declare foreign keys: table.column => table.column, without prefix */
+    private const WORDPRESS = [
+        'posts.post_author' => 'users.ID',
+        'posts.post_parent' => 'posts.ID',
+        'postmeta.post_id' => 'posts.ID',
+        'comments.comment_post_ID' => 'posts.ID',
+        'comments.comment_parent' => 'comments.comment_ID',
+        'comments.user_id' => 'users.ID',
+        'commentmeta.comment_id' => 'comments.comment_ID',
+        'usermeta.user_id' => 'users.ID',
+        'termmeta.term_id' => 'terms.term_id',
+        'term_taxonomy.term_id' => 'terms.term_id',
+        'term_relationships.term_taxonomy_id' => 'term_taxonomy.term_taxonomy_id',
+        'term_relationships.object_id' => 'posts.ID',
+        'links.link_owner' => 'users.ID',
+    ];
+
     /**
     * @param array $options
     *   assets: URL of the modern-ui/ directory, with a trailing slash
@@ -139,7 +159,9 @@ class AdminerModernUi extends Adminer\Plugin
             'columns' => $this->lang('Columns'),
             'contains' => $this->lang('contains'),
             'value' => $this->lang('Value'),
-            'noKeys' => $this->lang('No foreign keys in this database, so there are no links between the tables. WordPress, for example, does not declare them.'),
+            'noKeys' => $this->lang('No foreign keys in this database, so there are no links between the tables.'),
+            'wordpress' => $this->wordpress,
+            'wordpressNote' => $this->lang('Dashed links are the known relations of the WordPress tables: the database does not declare them as foreign keys.'),
         ];
         echo Adminer\script('const modernUi = ' . json_encode($config, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ';');
         echo Adminer\script_src($this->asset('modern-ui.js'));
@@ -321,6 +343,44 @@ class AdminerModernUi extends Adminer\Plugin
         return $this->allowed('import') ? null : false;
     }
 
+    /** Only in the database schema, the other pages see the real foreign keys */
+    public function foreignKeys($table)
+    {
+        if (!isset($_GET['schema']) || !defined('Adminer\JUSH') || Adminer\JUSH !== 'sql') {
+            return null;
+        }
+        static $tables = null, $fields = [];
+        $tables = $tables ?? Adminer\tables_list();
+        $hasField = function ($table, $field) use ($tables, &$fields) {
+            if (!isset($tables[$table])) {
+                return false;
+            }
+            $fields[$table] = $fields[$table] ?? Adminer\fields($table);
+            return isset($fields[$table][$field]);
+        };
+        $keys = Adminer\foreign_keys($table);
+        $declared = $keys ? array_merge(...array_values(array_column($keys, 'source'))) : [];
+        foreach (self::WORDPRESS as $source => $target) {
+            [$name, $column] = explode('.', $source);
+            [$targetName, $targetColumn] = explode('.', $target);
+            $prefix = substr($table, 0, -strlen($name));
+            if ($prefix . $name !== $table || !isset($tables[$prefix . 'posts'], $tables[$prefix . 'postmeta'], $tables[$prefix . 'options'])
+                && !($name === 'usermeta' && isset($tables[$prefix . 'users'], $tables[$prefix . 'options']))) {
+                continue;
+            }
+            $targetTable = $prefix . $targetName;
+            if ($targetName === 'users' && !isset($tables[$targetTable])) {
+                $targetTable = preg_replace('~\d+_$~', '', $prefix) . 'users'; // the sites of a network share the users
+            }
+            if (!in_array($column, $declared, true) && $hasField($table, $column) && $hasField($targetTable, $targetColumn)) {
+                $keys["wordpress $column"] = ['db' => '', 'ns' => '', 'table' => $targetTable, 'source' => [$column], 'target' => [$targetColumn],
+                    'on_delete' => '', 'on_update' => ''];
+                $this->wordpress[] = [$table, $column];
+            }
+        }
+        return $keys;
+    }
+
     public function formatSizeValue($val)
     {
         $val = (float) $val;
@@ -373,8 +433,10 @@ class AdminerModernUi extends Adminer\Plugin
             'Columns' => 'Colonne',
             'contains' => 'contiene',
             'Value' => 'Valore',
-            'No foreign keys in this database, so there are no links between the tables. WordPress, for example, does not declare them.'
-                => 'Questo database non ha chiavi esterne, quindi non ci sono collegamenti tra le tabelle. WordPress, per esempio, non le dichiara.',
+            'No foreign keys in this database, so there are no links between the tables.'
+                => 'Questo database non ha chiavi esterne, quindi non ci sono collegamenti tra le tabelle.',
+            'Dashed links are the known relations of the WordPress tables: the database does not declare them as foreign keys.'
+                => 'I collegamenti tratteggiati sono le relazioni note delle tabelle di WordPress: il database non le dichiara come chiavi esterne.',
         ],
     ];
 }

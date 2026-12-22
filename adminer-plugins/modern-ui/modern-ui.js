@@ -16,9 +16,17 @@
     const box = document.createElement('div'); box.className = 'schema-canvas';
     canvas.before(box); box.append(canvas);
     const tables = $$('.table', canvas), linked = t => $('.references', t);
-    if (tables.length && !tables.some(linked)) {
-      const p = document.createElement('p'); p.className = 'schema-note'; p.textContent = modernUi.noKeys; box.before(p);
-    }
+    // the horizontal and vertical parts of a reference have the same key in their id
+    const key = e => e.id.startsWith('refl') ? e.id.slice(4) : e.id.replace(/^ref.(.+)-\d+$/, '$1');
+    const note = modernUi.wordpress.length ? modernUi.wordpressNote : tables.length && !tables.some(linked) ? modernUi.noKeys : '';
+    if (note) { const p = document.createElement('p'); p.className = 'schema-note'; p.textContent = note; box.before(p); }
+    // a reference starts at the row of its column, the rows are 1.25em high
+    const implied = new Set();
+    tables.forEach(t => $$('[id^="refs"]', t).forEach(e => {
+      const column = $$('span', t)[Math.round(parseFloat(e.style.top) / 1.25) - 1];
+      if (column && modernUi.wordpress.some(w => w[0] === $('b', t).textContent && w[1] === column.textContent)) implied.add(key(e));
+    }));
+    $$('.references', canvas).forEach(e => e.classList.toggle('implied', implied.has(key(e))));
     // Adminer puts all the tables without references in one column: arrange them in rows below the others
     const saved = typeof tablePos === 'object' ? tablePos : {}, name = t => $('b', t).textContent;
     const free = tables.filter(t => !linked(t) && !saved[name(t)]), fixed = tables.filter(t => !free.includes(t));
@@ -39,8 +47,8 @@
     if (tables.length) { fit(); addEventListener('mouseup', fit); }
     // highlight the references of the table under the pointer
     tables.forEach(t => {
-      const ids = new Set($$('.references', t).map(e => e.id.replace(/^ref.(.+)-\d+$/, '$1')));
-      const mark = on => $$('.references', canvas).forEach(e => e.classList.toggle('on', on && ids.has(e.id.startsWith('refl') ? e.id.slice(4) : e.id.replace(/^ref.(.+)-\d+$/, '$1'))));
+      const ids = new Set($$('.references', t).map(key));
+      const mark = on => $$('.references', canvas).forEach(e => e.classList.toggle('on', on && ids.has(key(e))));
       t.onmouseenter = () => mark(true); t.onmouseleave = () => mark(false);
     });
   }

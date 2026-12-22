@@ -25,3 +25,25 @@ CREATE TABLE products (id int AUTO_INCREMENT PRIMARY KEY, category_id int, sku v
 CREATE TABLE orders (id int AUTO_INCREMENT PRIMARY KEY, customer_id int NOT NULL, address_id int, status enum('new','paid','sent'), total decimal(10,2), created_at datetime, FOREIGN KEY (customer_id) REFERENCES customers(id), FOREIGN KEY (address_id) REFERENCES addresses(id));
 CREATE TABLE order_items (order_id int, product_id int, quantity int, price decimal(10,2), PRIMARY KEY(order_id, product_id), FOREIGN KEY (order_id) REFERENCES orders(id), FOREIGN KEY (product_id) REFERENCES products(id));
 CREATE TABLE settings (name varchar(100) PRIMARY KEY, value text);
+
+-- network of WordPress sites: the second site has no users of its own
+CREATE DATABASE blog; GRANT ALL ON blog.* TO site@'%'; USE blog;
+CREATE TABLE wp_users (ID bigint unsigned PRIMARY KEY, user_login varchar(60), user_email varchar(100));
+CREATE TABLE wp_usermeta (umeta_id bigint unsigned PRIMARY KEY, user_id bigint unsigned, meta_key varchar(255), meta_value longtext);
+CREATE TABLE wp_options (option_id bigint unsigned PRIMARY KEY, option_name varchar(191), option_value longtext);
+CREATE TABLE wp_posts (ID bigint unsigned PRIMARY KEY, post_author bigint unsigned, post_title text, post_parent bigint unsigned);
+CREATE TABLE wp_postmeta (meta_id bigint unsigned PRIMARY KEY, post_id bigint unsigned, meta_key varchar(255), meta_value longtext);
+CREATE TABLE wp_comments (comment_ID bigint unsigned PRIMARY KEY, comment_post_ID bigint unsigned, comment_content text, comment_parent bigint unsigned, user_id bigint unsigned);
+CREATE TABLE wp_commentmeta (meta_id bigint unsigned PRIMARY KEY, comment_id bigint unsigned, meta_key varchar(255), meta_value longtext);
+CREATE TABLE wp_terms (term_id bigint unsigned PRIMARY KEY, name varchar(200), slug varchar(200));
+CREATE TABLE wp_term_taxonomy (term_taxonomy_id bigint unsigned PRIMARY KEY, term_id bigint unsigned, taxonomy varchar(32));
+CREATE TABLE wp_term_relationships (object_id bigint unsigned, term_taxonomy_id bigint unsigned, PRIMARY KEY (object_id, term_taxonomy_id));
+CREATE TABLE wp_form_entries (id bigint unsigned PRIMARY KEY, post_id bigint unsigned, FOREIGN KEY (post_id) REFERENCES wp_posts(ID));
+CREATE TABLE wp_2_options (option_id bigint unsigned PRIMARY KEY, option_name varchar(191));
+CREATE TABLE wp_2_posts (ID bigint unsigned PRIMARY KEY, post_author bigint unsigned, post_title text);
+CREATE TABLE wp_2_postmeta (meta_id bigint unsigned PRIMARY KEY, post_id bigint unsigned);
+
+-- no relations at all
+CREATE DATABASE plain; GRANT ALL ON plain.* TO site@'%'; USE plain;
+CREATE TABLE posts (id int PRIMARY KEY, post_id int); CREATE TABLE users (ID int PRIMARY KEY); CREATE TABLE notes (id int PRIMARY KEY, a text, b text, c text);
+CREATE TABLE usermeta (id int PRIMARY KEY, user_id int);

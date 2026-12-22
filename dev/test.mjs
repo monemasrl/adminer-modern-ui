@@ -147,7 +147,14 @@ v = await ev(ends); ok('schema: references follow a dragged table', Array.isArra
 v = await ev(`(() => { const c = document.querySelector('.schema-canvas').getBoundingClientRect(); return [...document.querySelectorAll('#schema .table')].every(t => t.getBoundingClientRect().bottom <= c.bottom); })()`); ok('schema: the canvas grows with a dragged table', v);
 v = await ev(`document.querySelector('#schema-link').href`); ok('schema: permanent link with the position', /orders/.test(v), v);
 await go(SHOP); v = await ev(`[...document.querySelectorAll('#schema .table')].find(t => t.querySelector('b').textContent === 'orders').getBoundingClientRect().top`); ok('schema: the position is remembered', Math.abs(v - orders[1] - 320) < 15, [v, orders]);
-await go(RW + '&schema='); await shot('schema-no-keys');
+ok('schema: declared foreign keys are not dashed', await ev(`!document.querySelector('.references.implied')`));
+await go(RW.replace('db=site', 'db=blog') + '&schema='); await shot('schema-wordpress');
+v = await ev(`[...document.querySelectorAll('#schema .table')].flatMap(t => [...t.querySelectorAll('[id^=refs]')].map(e => t.querySelector('b').textContent + '>' + e.title + (e.classList.contains('implied') ? '' : '!'))).sort().join(' ')`);
+ok('schema: relations of WordPress, dashed, also in a network', v === 'wp_2_postmeta>wp_2_posts wp_2_posts>wp_users wp_commentmeta>wp_comments wp_comments>wp_comments wp_comments>wp_posts wp_comments>wp_users wp_form_entries>wp_posts! wp_postmeta>wp_posts wp_posts>wp_posts wp_posts>wp_users wp_term_relationships>wp_posts wp_term_relationships>wp_term_taxonomy wp_term_taxonomy>wp_terms wp_usermeta>wp_users', v);
+v = await ev(`[...document.querySelectorAll('[id^=refl]')].filter(e => e.classList.contains('implied')).length + '/' + document.querySelectorAll('[id^=refl]').length + ' ' + [...new Set([...document.querySelectorAll('.implied > div')].map(e => { const s = getComputedStyle(e); return ['Top', 'Right', 'Bottom', 'Left'].map(d => s['border' + d + 'Style']).filter(b => b !== 'none').join('+'); }))]`); ok('schema: also the vertical lines are dashed, on one side', v === '13/14 dashed', v);
+ok('schema: note about WordPress', /WordPress/.test(await text('.schema-note'))); v = await ev(overlaps); ok('schema of WordPress: tables do not overlap', v === 0, v);
+await go(RW.replace('db=site', 'db=blog') + '&table=wp_postmeta'); ok('structure: only the declared foreign keys', await ev(`!document.querySelector('#content a[href*="table=wp_posts"]')`));
+await go(RW.replace('db=site', 'db=plain') + '&schema='); await shot('schema-no-keys');
 v = await ev(overlaps); ok('schema without foreign keys: tables do not overlap', v === 0, v);
 v = await ev(`new Set([...document.querySelectorAll('#schema .table')].map(t => t.offsetLeft)).size`); ok('schema without foreign keys: more columns and a note', v > 1 && await ev(visible('.schema-note')), v);
 await size(390, 844, true); await go(SHOP); v = await ev(`document.documentElement.scrollWidth`); ok('schema on a phone: only the canvas scrolls', v <= 390, v); await size(1360, 900);

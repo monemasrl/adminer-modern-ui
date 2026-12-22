@@ -67,6 +67,9 @@ p { margin: 12px 0 0; }
 #schema .references { z-index: -1; transform: translateY(4px); }
 #schema .references, #schema .references > div { box-sizing: content-box; }
 #schema .references > div { border-color: #9CA3AF !important; }
+#schema .implied[id^="refs"] > div { border-top-style: dashed !important; }
+#schema .implied[id^="refd"] > div { border-bottom-style: dashed !important; }
+#schema .implied[id^="refl"] > div { border-right-style: dashed !important; }
 #schema .references.on > div { border-color: var(--primary) !important; }
 h2 #schema-link:not(.icon-button) { font-size: 13px; line-height: 20px; font-weight: 500; letter-spacing: 0; margin-inline-start: 14px; }
 
