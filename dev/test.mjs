@@ -1,0 +1,130 @@
+// Functional tests in Chrome (DevTools protocol), after dev/start.sh. They change the sample data.
+//   node dev/test.mjs [directory for screenshots]      CHROME=<path> for another executable
+import {spawn} from 'node:child_process';
+import {mkdtempSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', PORT = 18565, SHOTS = process.argv[2];
+const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--lang=en', `--remote-debugging-port=${PORT}`,
+  '--user-data-dir=' + mkdtempSync(tmpdir() + '/modern-ui-'), '--window-size=1360,900', 'about:blank'], {stdio: 'ignore'});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let page;
+for (let i = 0; i < 100 && !page; i++) { await sleep(100); try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find(x => x.type === 'page'); } catch {} }
+const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+let id = 0, failed = 0, passed = 0; const pending = new Map(), errors = [];
+ws.onmessage = e => {
+  const m = JSON.parse(e.data);
+  if (m.id) pending.get(m.id)(m);
+  if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+  if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errors.push(m.params.entry.text + ' ' + (m.params.entry.url || ''));
+};
+const send = (method, params = {}) => new Promise(r => { pending.set(++id, r); ws.send(JSON.stringify({id, method, params})); });
+const ev = async expression => { const r = (await send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true})).result; return r?.exceptionDetails ? 'EXCEPTION ' + r.exceptionDetails.exception?.description : r?.result.value; };
+const until = async (expression, ms = 5000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(60)) { const v = await ev(expression); if (v && !String(v).startsWith('EXCEPTION')) return v; } return false; };
+// `act` leads to another page: mark the current one and wait for a loaded page without the mark
+const leave = async act => { await ev('window.oldPage = 1'); await act(); await until(`!window.oldPage && document.readyState === 'complete'`); await sleep(150); };
+const go = url => leave(() => send('Page.navigate', {url}));
+const click = (js) => leave(() => ev(js));
+const ok = (name, value, detail = value) => { if (String(detail).startsWith('EXCEPTION')) value = false; value ? passed++ : failed++; if (!value) console.log('FAIL ' + name + '  -> ' + JSON.stringify(detail)); };
+const shot = async name => { if (SHOTS) writeFileSync(`${SHOTS}/${name}.png`, Buffer.from((await send('Page.captureScreenshot')).result.data, 'base64')); };
+const size = (width, height, mobile = false) => send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile});
+const login = (url, user) => go(url).then(() => click(`{const f = n => document.querySelector('[name="auth[' + n + ']"]'); f('server').value = 'db'; f('username').value = '${user}'; f('password').value = 'x'; f('db').value = 'site'; f('password').form.querySelector('input[type=submit]').click()}`));
+for (const d of ['Page', 'Runtime', 'Log', 'Network']) await send(d + '.enable');
+await send('Network.setExtraHTTPHeaders', {headers: {'Accept-Language': 'en'}});
+// different host names, cookies don't depend on the port
+const RW = 'http://127.0.0.1:18437/?server=db&username=site&db=site', RO = 'http://localhost:18438/?server=db&username=site_ro&db=site';
+const visible = s => `[...document.querySelectorAll('${s}')].some(e => e.offsetHeight)`;
+const text = s => ev(`[...document.querySelectorAll('${s}')].map(e => e.textContent).join('/')`);
+let v;
+
+await go('http://127.0.0.1:18437/'); await shot('login');
+ok('login page has its form and languages', await ev(`!!document.querySelector('[name="auth[password]"]') && ${visible('#lang')}`));
+await login('http://127.0.0.1:18437/', 'site');
+ok('login', await ev(`!!document.querySelector('#tables')`));
+
+// list of tables
+await size(1500, 900); await go(RW); await shot('tables');
+const aligned = `(() => { const a = document.querySelector('.db-actions').getBoundingClientRect(), t = document.querySelector('#content .scrollable').getBoundingClientRect(); return a.left >= t.right && Math.abs(a.top - t.top) < 2; })()`;
+ok('actions on the right, aligned with the list', await ev(aligned));
+v = await text('.db-actions a'); ok('actions of the database', v.startsWith('Create table/Create view/Create procedure/Create function/Create event/') && /Alter database/.test(v) && /Privileges/.test(v), v);
+ok('title with the schema button', await ev(`document.querySelector('#title').textContent.trim() === 'Tables' && !!document.querySelector('#title #schema-link')`));
+ok('no duplicate links', !await ev(visible('#content .links.hover')));
+ok('icons of tables and views', await ev(`document.querySelectorAll('#tables .ico-view').length === 1 && document.querySelectorAll('#tables .ico-table').length === 9`));
+ok('database can be changed', await ev(`${visible('#dbs select')} || ${visible('.nav-db strong')}`));
+ok('logout and user are visible', await ev(visible('#logout')));
+ok('logout does not cover the sidebar', await ev(`document.querySelector('.nav-foot').getBoundingClientRect().bottom <= document.querySelector('.logout').getBoundingClientRect().top + 1`));
+await click(`document.querySelector('[name=query]').value = 'pizzas'; document.querySelector('[name=search]').click()`);
+await until(aligned); ok('actions aligned also with search results', await ev(aligned + ` && /wp_posts/.test(document.querySelector('#content ul').innerText)`));
+await go(RW); await ev(`{const f = document.querySelector('#nav-filter'); f.value = 'term'; f.oninput()}`);
+v = await ev(`[...document.querySelectorAll('#tables li')].filter(e => e.offsetHeight).length`); ok('filter of tables', v === 2, v);
+await ev(`{const j = document.querySelector('#jump input[type=search]'); j.focus(); j.value = 'opt'; j.dispatchEvent(new Event('input', {bubbles: true}))}`);
+ok('Ctrl+K box finds a table', await until(`/wp_options/.test(document.querySelector('#jump-list')?.innerText || '')`), await text('#jump-list'));
+await size(1100, 900); await go(RW); ok('actions under the title on narrow screens', await ev(`document.querySelector('.db-actions').getBoundingClientRect().bottom <= document.querySelector('.scrollable').getBoundingClientRect().top`));
+
+// data
+await size(1360, 900); await go(RW + '&select=wp_posts'); await shot('data');
+v = await ev(`['[name="where[0][col]"]', '[name=limit]', '[name=text_length]', '#legend-select .toggle', '#legend-sort .toggle', '#form input[type=submit]'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return Math.round(r.top) + '/' + Math.round(r.height); }).join()`);
+ok('filters in one row', new Set(v.split(',')).size === 1, v);
+await ev(`document.querySelector('#legend-select .toggle').click()`); ok('Columns opens', await ev(visible('#fieldset-select')));
+await ev(`document.querySelector('#table tbody input[type=checkbox]').click()`); ok('selected rows are counted', /1/.test(await text('#selected')));
+await ev(`document.querySelector('.loadmore').click()`); ok('load more', await until(`document.querySelectorAll('#table tbody tr').length === 100`));
+await go(RW + '&select=wp_posts');
+await click(`{const w = document.querySelector('[name="where[0][val]"]'); w.value = 'pizzas 3'; w.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('#form input[type=submit]').click()}`);
+v = await ev(`document.querySelectorAll('#table tbody tr').length + ' ' + document.querySelector('#table tbody').innerText`); ok('search is "contains" by default', /^\d /.test(v) && /pizzas 3/.test(v), v);
+await go(RW + '&select=wp_users');
+await ev(`[...document.querySelectorAll('#table td')].find(t => t.textContent === 'mario').dispatchEvent(new MouseEvent('click', {bubbles: true, ctrlKey: true, metaKey: true}))`);
+await until(`!!document.querySelector('#table tbody input:not([type=checkbox])')`);
+await click(`{const i = document.querySelector('#table tbody input:not([type=checkbox])'); i.value = 'mario2'; i.dispatchEvent(new Event('input', {bubbles: true})); const s = document.querySelector('#save'); s.disabled = false; s.click()}`);
+ok('inline edit', /mario2/.test(await text('#table')));
+
+// row, structure, tabs
+const EDIT = '&edit=wp_options&where%5Boption_id%5D=3';
+await go(RW + EDIT); await shot('edit'); v = await text('#title'); ok('title of an edited row', v === 'Edit row of wp_options', v);
+await click(`document.querySelector('#form textarea').value = 'New title'; document.querySelector('#form > p input[type=submit]').click()`);
+await go(RW + '&select=wp_options'); ok('edit form', /New title/.test(await text('#table')));
+await go(RW + '&edit=wp_options'); v = await text('#title'); ok('title of a new row', v === 'New row in wp_options', v);
+await go(RW + '&table=wp_posts'); await shot('structure');
+ok('actions of a table on the right, aligned', await ev(aligned));
+v = await text('.db-actions a'); ok('actions of a table', v === 'Alter indexes/Create foreign key/Create check/Create trigger', v);
+for (const x of ['indexes', 'foreign', 'check', 'trigger']) {
+  await go(RW + '&table=wp_posts'); await click(`document.querySelector('.db-actions a[href*="${x}="]').click()`);
+  ok('action ' + x, await ev(`location.search.includes('${x}=wp_posts') && !!document.querySelector('#content form') && !document.querySelector('.error')`));
+}
+for (const [url, tab] of [['&create=wp_users', 'Alter structure'], ['&view=published_posts', 'Alter view'], [EDIT, 'Data'], ['&indexes=wp_posts', 'Structure'],
+  ['&foreign=wp_posts', 'Structure'], ['&check=wp_posts', 'Structure'], ['&trigger=wp_posts', 'Structure'], ['&select=wp_posts', 'Data'], ['&table=wp_posts', 'Structure'], ['&table=published_posts', 'Structure']]) {
+  await go(RW + url); v = await ev(`document.querySelectorAll('.tabs').length + '|' + document.querySelector('.tabs .active')?.textContent`); ok('tabs in ' + url, v === '1|' + tab, v);
+  if (url === '&create=wp_users') await shot('alter');
+}
+await go(RW + '&create='); ok('no tabs in a new table', await ev(`!document.querySelector('.tabs')`));
+
+// SQL and the other pages
+const sql = async query => click(`{const a = document.querySelector('textarea[name=query]'); a.value = ${JSON.stringify(query)}; document.querySelectorAll('pre.sqlarea').forEach(p => { p.textContent = a.value; }); a.form.querySelector('input[type=submit]').click()}`);
+await go(RW + '&sql='); await sql("INSERT INTO wp_users(user_login) VALUES('new_user')"); v = await text('#content .message, #content .error'); ok('SQL command writes', /affected/.test(v), v); await shot('sql');
+for (const url of ['&import=', '&dump=', '&schema=', '&privileges=', '&database=', '&procedure=', '&function=', '&event=', '&view=', '&call=count_posts']) {
+  await go(RW + url); v = await ev(`!!document.querySelector('#menu .nav-group') && !/Fatal error|Warning:|Deprecated:/.test(document.body.innerText) && document.documentElement.scrollWidth <= innerWidth`); ok('page ' + url, v);
+}
+await go(RW.replace('&db=site', '')); await shot('server'); v = await ev(`!!document.querySelector('#content form') && ${visible('.nav-group a')} && !document.querySelector('.db-actions')`); ok('page of the server', v);
+
+// languages
+await go(RW); await click(`{const l = document.querySelector('#lang select'); l.value = 'it'; l.form.submit()}`);
+v = await text('.nav-group:not(.nav-tables) a'); ok('Italian', v === 'Tutte le tabelle/Comando SQL/Esporta/Importa', v); v = await text('#title'); ok('Italian title', v.trim() === 'Tabelle', v);
+await go(RW + '&select=wp_posts'); v = await ev(`document.querySelector('#form input[type=submit]').value + document.querySelector('[name="where[0][op]"]').selectedOptions[0].text`); ok('Italian filters', v === 'Applicacontiene', v);
+await click(`{const l = document.querySelector('#lang select'); l.value = 'ar'; l.form.submit()}`); await shot('rtl'); ok('right to left: the sidebar does not cover the content', await ev(`document.documentElement.classList.contains('rtl') && document.querySelector('#menu').getBoundingClientRect().left >= document.querySelector('.scrollable').getBoundingClientRect().right && document.querySelector('.logout').getBoundingClientRect().left >= document.querySelector('.scrollable').getBoundingClientRect().right`)); ok('other languages fall back to English', /All tables/.test(await text('.nav-group a')));
+await click(`{const l = document.querySelector('#lang select'); l.value = 'en'; l.form.submit()}`);
+
+// phone
+await size(390, 844, true); await go(RW + '&select=wp_posts'); v = await ev(`document.documentElement.scrollWidth`); ok('phone: no horizontal scroll of the page', v <= 390, v); ok('phone: menu is closed', !await ev(visible('#logout')));
+await ev(`document.querySelector('#menuopen button').click()`); await sleep(200); await shot('phone'); ok('phone: menu opens', await ev(`document.querySelector('#menu').getBoundingClientRect().width > 200 && ${visible('#logout')}`));
+
+// read only
+await size(1360, 900); await login('http://localhost:18438/', 'site_ro');
+await go(RO); await shot('readonly'); ok('read only: badge, no actions, no errors', await ev(`${visible('.badge.neutral')} && !document.querySelector('.db-actions') && !/denied/.test(document.querySelector('#content').innerText)`));
+v = await text('.nav-group:not(.nav-tables) a'); ok('read only: no import', v === 'All tables/SQL command/Export', v);
+for (const url of ['', '&select=wp_posts', '&table=wp_posts']) { await go(RO + url); v = await ev(`[...document.querySelectorAll('#content [name=drop], #content [name=delete], #content [name=save], #content .new-row, #content .links.hover, #content [name=import]')].filter(e => e.offsetHeight).length`); ok('read only: nothing which writes in ' + (url || 'the list'), v === 0, v); }
+await go(RO + '&sql='); await sql("INSERT INTO wp_users(user_login) VALUES('no')"); v = await text('#content .error'); ok('read only: the database refuses the write', /denied/.test(v), v);
+
+// logout
+await go(RW); await click(`document.querySelector('#logout').click()`); ok('logout', await ev(`!!document.querySelector('[name="auth[password]"]')`));
+ok('no errors in the console', !errors.length, errors);
+console.log(`${passed} passed, ${failed} failed`);
+chrome.kill(); process.exit(failed ? 1 : 0);
