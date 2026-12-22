@@ -127,6 +127,31 @@ v = await text('.nav-group:not(.nav-tables) a'); ok('read only: no import', v ==
 for (const url of ['', '&select=wp_posts', '&table=wp_posts']) { await go(RO + url); v = await ev(`[...document.querySelectorAll('#content [name=drop], #content [name=delete], #content [name=save], #content .new-row, #content .links.hover, #content [name=import]')].filter(e => e.offsetHeight).length`); ok('read only: nothing which writes in ' + (url || 'the list'), v === 0, v); }
 await go(RO + '&sql='); await sql("INSERT INTO wp_users(user_login) VALUES('no')"); v = await text('#content .error'); ok('read only: the database refuses the write', /denied/.test(v), v);
 
+// database schema
+await size(1360, 900); const SHOP = RW.replace('db=site', 'db=shop') + '&schema=';
+const overlaps = `(() => { const r = [...document.querySelectorAll('#schema .table')].map(t => t.getBoundingClientRect()); return r.filter((a, i) => r.some((b, j) => i < j && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length; })()`;
+// both ends of the references: distance from the middle of the row of the column
+const ends = `(() => { const row = (table, field) => { const t = [...document.querySelectorAll('#schema .table')].find(t => t.querySelector('b').textContent === table), r = [...t.querySelectorAll('span')].find(s => s.textContent === field).getBoundingClientRect(); return {t, y: (r.top + r.bottom) / 2}; };
+  return [['orders', 'customer_id', 'customers', 'id'], ['orders', 'address_id', 'addresses', 'id'], ['products', 'category_id', 'categories', 'id'], ['order_items', 'product_id', 'products', 'id']].map(([a, f, b, g]) => { const s = row(a, f), d = row(b, g);
+    const from = [...s.t.querySelectorAll('[id^=refs]')].filter(e => e.title === b).map(e => e.firstElementChild.getBoundingClientRect().top - s.y), to = [...d.t.querySelectorAll('[id^=refd]')].filter(e => e.title === a).map(e => e.firstElementChild.getBoundingClientRect().bottom - d.y);
+    return Math.max(...[from, to].map(l => Math.min(...l.map(Math.abs)))); }); })()`;
+await go(SHOP); await shot('schema');
+v = await ev(ends); ok('schema: references point to their columns', Array.isArray(v) && v.length === 4 && v.every(d => d < 4), v);
+v = await ev(overlaps); ok('schema: tables do not overlap', v === 0, v);
+v = await text('#title'); ok('schema: title and permanent link', v === 'Database schemaPermanent link' && await ev(`!document.querySelector('.schema-note')`), v);
+const orders = await ev(`(() => { const r = [...document.querySelectorAll('#schema .table')].find(t => t.querySelector('b').textContent === 'orders').getBoundingClientRect(); return [r.left + 60, r.top + 100]; })()`);
+const mouse = (type, x, y, buttons = 0) => send('Input.dispatchMouseEvent', {type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: 1});
+await mouse('mouseMoved', ...orders); v = await ev(`document.querySelectorAll('#schema .references.on').length`); ok('schema: references of the table under the pointer', v === 9, v);
+await mouse('mousePressed', ...orders, 1); await mouse('mouseMoved', orders[0] + 40, orders[1] + 420, 1); await mouse('mouseReleased', orders[0] + 40, orders[1] + 420);
+v = await ev(ends); ok('schema: references follow a dragged table', Array.isArray(v) && v.every(d => d < 4), v);
+v = await ev(`(() => { const c = document.querySelector('.schema-canvas').getBoundingClientRect(); return [...document.querySelectorAll('#schema .table')].every(t => t.getBoundingClientRect().bottom <= c.bottom); })()`); ok('schema: the canvas grows with a dragged table', v);
+v = await ev(`document.querySelector('#schema-link').href`); ok('schema: permanent link with the position', /orders/.test(v), v);
+await go(SHOP); v = await ev(`[...document.querySelectorAll('#schema .table')].find(t => t.querySelector('b').textContent === 'orders').getBoundingClientRect().top`); ok('schema: the position is remembered', Math.abs(v - orders[1] - 320) < 15, [v, orders]);
+await go(RW + '&schema='); await shot('schema-no-keys');
+v = await ev(overlaps); ok('schema without foreign keys: tables do not overlap', v === 0, v);
+v = await ev(`new Set([...document.querySelectorAll('#schema .table')].map(t => t.offsetLeft)).size`); ok('schema without foreign keys: more columns and a note', v > 1 && await ev(visible('.schema-note')), v);
+await size(390, 844, true); await go(SHOP); v = await ev(`document.documentElement.scrollWidth`); ok('schema on a phone: only the canvas scrolls', v <= 390, v); await size(1360, 900);
+
 // logout
 await go(RW); await click(`document.querySelector('#logout').click()`); ok('logout', await ev(`!!document.querySelector('[name="auth[password]"]')`));
 ok('no errors in the console', !errors.length, errors);

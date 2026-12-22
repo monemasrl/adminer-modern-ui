@@ -10,6 +10,40 @@
     else if (q.get('select') || q.get('table') || q.get('create') || q.get('view')) title.textContent = title.textContent.trim().replace(/^[^:]+:\s*/, '');
   }
   const schema = $('#schema-link'); if (schema && title) title.append(schema);
+  const canvas = $('#schema');
+  if (canvas) {
+    title.firstChild.data = title.firstChild.data.replace(/:.*/, '');
+    const box = document.createElement('div'); box.className = 'schema-canvas';
+    canvas.before(box); box.append(canvas);
+    const tables = $$('.table', canvas), linked = t => $('.references', t);
+    if (tables.length && !tables.some(linked)) {
+      const p = document.createElement('p'); p.className = 'schema-note'; p.textContent = modernUi.noKeys; box.before(p);
+    }
+    // Adminer puts all the tables without references in one column: arrange them in rows below the others
+    const saved = typeof tablePos === 'object' ? tablePos : {}, name = t => $('b', t).textContent;
+    const free = tables.filter(t => !linked(t) && !saved[name(t)]), fixed = tables.filter(t => !free.includes(t));
+    const unit = parseFloat(getComputedStyle(canvas).fontSize), gap = 1.5 * unit;
+    if (free.length) {
+      const top = Math.max(0, ...fixed.map(t => t.offsetTop + t.offsetHeight + gap)), width = Math.max(...free.map(t => t.offsetWidth));
+      const bottoms = Array(Math.max(1, Math.floor((box.clientWidth - canvas.offsetLeft - 24 + gap) / (width + gap)))).fill(top);
+      free.forEach(t => {
+        const i = bottoms.indexOf(Math.min(...bottoms));
+        t.style.width = width / unit + 'em'; t.style.left = i * (width + gap) / unit + 'em'; t.style.top = bottoms[i] / unit + 'em';
+        bottoms[i] += t.offsetHeight + gap;
+      });
+    }
+    const fit = () => {
+      canvas.style.width = Math.max(...tables.map(t => t.offsetLeft + t.offsetWidth)) / unit + 'em';
+      canvas.style.height = Math.max(...tables.map(t => t.offsetTop + t.offsetHeight)) / unit + 'em';
+    };
+    if (tables.length) { fit(); addEventListener('mouseup', fit); }
+    // highlight the references of the table under the pointer
+    tables.forEach(t => {
+      const ids = new Set($$('.references', t).map(e => e.id.replace(/^ref.(.+)-\d+$/, '$1')));
+      const mark = on => $$('.references', canvas).forEach(e => e.classList.toggle('on', on && ids.has(e.id.startsWith('refl') ? e.id.slice(4) : e.id.replace(/^ref.(.+)-\d+$/, '$1'))));
+      t.onmouseenter = () => mark(true); t.onmouseleave = () => mark(false);
+    });
+  }
   if (home) {
     // align the actions with the list, even with search results or a message above it
     const list = $('#content .scrollable'), actions = $('.db-actions');

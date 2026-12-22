@@ -139,6 +139,7 @@ class AdminerModernUi extends Adminer\Plugin
             'columns' => $this->lang('Columns'),
             'contains' => $this->lang('contains'),
             'value' => $this->lang('Value'),
+            'noKeys' => $this->lang('No foreign keys in this database, so there are no links between the tables. WordPress, for example, does not declare them.'),
         ];
         echo Adminer\script('const modernUi = ' . json_encode($config, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ';');
         echo Adminer\script_src($this->asset('modern-ui.js'));
@@ -372,6 +373,8 @@ class AdminerModernUi extends Adminer\Plugin
             'Columns' => 'Colonne',
             'contains' => 'contiene',
             'Value' => 'Valore',
+            'No foreign keys in this database, so there are no links between the tables. WordPress, for example, does not declare them.'
+                => 'Questo database non ha chiavi esterne, quindi non ci sono collegamenti tra le tabelle. WordPress, per esempio, non le dichiara.',
         ],
     ];
 }

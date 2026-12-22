@@ -15,3 +15,13 @@ DELIMITER ;;
 CREATE PROCEDURE count_posts() SELECT COUNT(*) FROM wp_posts;;
 DELIMITER ;
 CREATE EVENT cleanup ON SCHEDULE EVERY 1 DAY DO DELETE FROM wp_links WHERE link_id<0;
+
+-- foreign keys, for the database schema
+CREATE DATABASE shop; GRANT ALL ON shop.* TO site@'%'; USE shop;
+CREATE TABLE customers (id int AUTO_INCREMENT PRIMARY KEY, name varchar(100) NOT NULL, email varchar(190), created_at datetime);
+CREATE TABLE addresses (id int AUTO_INCREMENT PRIMARY KEY, customer_id int NOT NULL, street varchar(200), city varchar(100), FOREIGN KEY (customer_id) REFERENCES customers(id));
+CREATE TABLE categories (id int AUTO_INCREMENT PRIMARY KEY, parent_id int, name varchar(100), FOREIGN KEY (parent_id) REFERENCES categories(id));
+CREATE TABLE products (id int AUTO_INCREMENT PRIMARY KEY, category_id int, sku varchar(40), title varchar(200), price decimal(10,2), stock int, FOREIGN KEY (category_id) REFERENCES categories(id));
+CREATE TABLE orders (id int AUTO_INCREMENT PRIMARY KEY, customer_id int NOT NULL, address_id int, status enum('new','paid','sent'), total decimal(10,2), created_at datetime, FOREIGN KEY (customer_id) REFERENCES customers(id), FOREIGN KEY (address_id) REFERENCES addresses(id));
+CREATE TABLE order_items (order_id int, product_id int, quantity int, price decimal(10,2), PRIMARY KEY(order_id, product_id), FOREIGN KEY (order_id) REFERENCES orders(id), FOREIGN KEY (product_id) REFERENCES products(id));
+CREATE TABLE settings (name varchar(100) PRIMARY KEY, value text);

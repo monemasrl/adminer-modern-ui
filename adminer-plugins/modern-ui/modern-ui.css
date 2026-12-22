@@ -51,6 +51,25 @@ p { margin: 12px 0 0; }
 .badge.warning { background: var(--warning-subtle); color: var(--warning-fg); }
 .badge.neutral { background: var(--muted); color: var(--muted-fg); }
 
+/* database schema: Adminer places tables and references in em, counting 1.25em for each row */
+.schema-canvas { position: relative; margin-top: 20px; padding: 24px; overflow: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--card) radial-gradient(var(--border) 1px, transparent 1px) 0 0 / 20px 20px; }
+.schema-note { color: var(--muted-fg); }
+#schema { font-size: 20px; line-height: 1.25; margin-inline-start: 24px; isolation: isolate; }
+#schema .table { padding: 0 12px 6px; border: 0; border-radius: 8px; box-shadow: 0 0 0 1px var(--input), 0 2px 6px rgba(17,24,39,.08); background: linear-gradient(var(--muted) 1.25em, var(--card) 1.25em); white-space: nowrap; }
+#schema .table:hover { box-shadow: 0 0 0 1px var(--primary), 0 4px 12px rgba(17,24,39,.12); }
+#schema .table > a, #schema .table span { font-size: 13px; }
+#schema .table > a { color: var(--foreground); }
+#schema .table span { color: var(--muted-fg); }
+#schema .table i { font-style: normal; }
+#schema .table i span { color: var(--foreground); font-weight: 600; }
+#schema .table i::after { content: ""; display: inline-block; width: 12px; height: 12px; margin-inline-start: 6px; vertical-align: 1px; background: var(--warning); -webkit-mask: var(--ico-key) center/contain no-repeat; mask: var(--ico-key) center/contain no-repeat; }
+/* behind the tables, a reference can cross them */
+#schema .references { z-index: -1; transform: translateY(4px); }
+#schema .references, #schema .references > div { box-sizing: content-box; }
+#schema .references > div { border-color: #9CA3AF !important; }
+#schema .references.on > div { border-color: var(--primary) !important; }
+h2 #schema-link:not(.icon-button) { font-size: 13px; line-height: 20px; font-weight: 500; letter-spacing: 0; margin-inline-start: 14px; }
+
 /* fields and buttons */
 input:not([type]), input[type=text], input[type=search], input[type=number], input[type=password], input[type=file], select, textarea {
   font: inherit; color: var(--foreground); background-color: var(--card); border: 1px solid var(--input); border-radius: 8px; padding: 0 12px; height: 40px; }
@@ -181,6 +200,7 @@ code.jush-sql .jush-bac, .jush-bac { color: #111827 !important; } .jush-sql a, .
 html {
   --ico-table: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M12 3v18M3 9h18M3 15h18'/%3E%3C/svg%3E");
   --ico-view: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+  --ico-key: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4'/%3E%3Cpath d='m21 2-9.6 9.6'/%3E%3Ccircle cx='7.5' cy='15.5' r='5.5'/%3E%3C/svg%3E");
   --ico-schema: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='8' height='8' x='3' y='3' rx='2'/%3E%3Cpath d='M7 11v4a2 2 0 0 0 2 2h4'/%3E%3Crect width='8' height='8' x='13' y='13' rx='2'/%3E%3C/svg%3E");
   --ico-procedure: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='m7 11 2-2-2-2M11 13h4'/%3E%3C/svg%3E");
   --ico-function: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='M9 17c2 0 2.8-1 2.8-2.8V10c0-2 1-3.3 3.2-3M9 11.2h5.7'/%3E%3C/svg%3E");
