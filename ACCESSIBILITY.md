@@ -16,8 +16,9 @@ can be fixed for everybody in Adminer is better fixed there.
 
 - **Keyboard:** the commands can be reached with Tab and the focus is visible. In the database schema, the arrow keys move
   the table which has the focus.
-- **Screen readers:** every field has a name, the pages have one main heading, the areas of the page are marked, and the
-  filter of the tables announces how many are left.
+- **Screen readers:** the page is read in the order of the screen, with a link to skip the menu. Every field has a name, the
+  links of the rows say which row they are about, the SQL query is read as one sentence, the pages have one main heading,
+  the areas of the page are marked, and the filter of the tables announces how many are left.
 - **Database schema:** the links between the tables, drawn as lines, are also listed as text in a table below the diagram.
 - **Contrast and color:** texts and borders of the fields have enough contrast. Links, badges and types of links do not
   depend only on color. The high contrast mode of the system is supported.
@@ -34,7 +35,10 @@ Last review: 2026-12-23, plugin 1.3.0 with Adminer 6.3.3 and MariaDB.
   tools find only a part of the problems.
 - **Scripted, in Chrome:** Tab order and visible focus in the page of the data, moving tables with the keyboard, width of
   320 pixels, high contrast mode.
-- **Not tested yet:** screen readers (VoiceOver, NVDA, JAWS, TalkBack), voice control, Firefox and Safari.
+  The tests also read the accessibility tree of Chrome, which is what a screen reader receives, and check order and names.
+- **With a screen reader:** a first try with VoiceOver on macOS, before the release, found the pages hard to follow, although
+  axe-core reported no violations. We changed the order of reading and the names, and this has to be tried again.
+- **Not tested yet:** NVDA, JAWS, TalkBack, voice control, Firefox.
 
 ## Known limitations
 

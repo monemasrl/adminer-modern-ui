@@ -23,7 +23,7 @@ a:link:hover, a:visited:hover, button.link:hover { color: var(--accent-fg); }
 #breadcrumb a { font-size: 13px; color: var(--subtle-fg); }
 #breadcrumb > a { display: inline-flex; align-items: center; min-width: 24px; min-height: 24px; }
 #breadcrumb > a:first-of-type { display: none; }
-#breadcrumb > a:nth-of-type(n+3)::before { content: "›"; margin: 0 6px; }
+#breadcrumb > a:nth-of-type(n+3)::before { content: "›"; content: "›" / ""; margin: 0 6px; }
 #jump { order: 9; margin-inline-start: auto; }
 #jump input[type="search"] { width: 240px; font-size: 13px; border-radius: 10px; padding: 0 12px; }
 #jump.fixed { background: none; margin: 0; right: 32px; }
@@ -77,7 +77,7 @@ p { margin: 12px 0 0; }
 #schema .implied[id^="refd"] > div { border-bottom-style: dashed !important; }
 #schema .implied[id^="refl"] > div { border-right-style: dashed !important; }
 #schema .references.on > div { border-color: var(--primary) !important; }
-h2 #schema-link:not(.icon-button) { font-size: 13px; line-height: 20px; font-weight: 500; letter-spacing: 0; margin-inline-start: 14px; }
+.title-row #schema-link:not(.icon-button) { font-size: 13px; line-height: 20px; font-weight: 500; letter-spacing: 0; margin-inline-start: 14px; }
 
 /* fields and buttons */
 input:not([type]), input[type=text], input[type=search], input[type=number], input[type=password], input[type=file], select, textarea {
@@ -108,7 +108,7 @@ input[name=drop]:hover, input[name=delete]:hover, input[name=truncate]:hover { b
 fieldset { border: 0; padding: 0; margin: 0; border-radius: 0; }
 legend, legend a, legend a:visited { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--muted-fg); padding: 0; }
 legend { margin-bottom: 6px; }
-legend .toggle::after { content: " ▾"; }
+legend .toggle::after { content: " ▾"; content: " ▾" / ""; }
 .adminer #form:has(> fieldset):not(:has(.sqlarea, [name=query])) { display: flex; flex-wrap: wrap; gap: 16px 20px; align-items: flex-start; margin-top: 20px; padding: 16px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
 #form > fieldset > div > div { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
 #form > fieldset > div > div:last-child { margin-bottom: 0; }
@@ -129,7 +129,7 @@ td, th, td:first-child, th:first-child, table > :first-child > :first-child > td
 tbody tr:last-child > * { border-bottom-width: 0; }
 thead th, thead td, thead td.hover { background: var(--muted) !important; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--muted-fg); border-bottom: 1px solid var(--border) !important; text-align: start; }
 thead th > a, thead th > a:visited, thead th span { color: inherit; }
-thead th[aria-sort=ascending] > a:first-child::after { content: " ↑"; } thead th[aria-sort=descending] > a:first-child::after { content: " ↓"; }
+thead th[aria-sort=ascending] > a:first-child::after { content: " ↑"; content: " ↑" / ""; } thead th[aria-sort=descending] > a:first-child::after { content: " ↓"; content: " ↓" / ""; }
 .column { background: var(--card); border: 1px solid var(--border) !important; border-radius: 8px; padding: 4px 8px; margin-top: -6px; margin-left: 4px; }
 tbody th { background: var(--card); font-weight: 600; }
 tbody th a, tbody th a:visited { color: var(--foreground); }
@@ -228,7 +228,7 @@ html {
 #content:has(#tables-views) .checkable tbody tr:has(td[colspan]) th a::before, #tables .ico-view { color: var(--accent-fg); }
 #tables a { display: flex !important; align-items: center; gap: 8px; }
 #tables .ico { color: var(--subtle-fg); } #tables [aria-current] .ico { color: inherit; }
-h2:has(.icon-button) { display: flex; align-items: center; gap: 10px; }
+.title-row { display: flex; align-items: center; gap: 10px; }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--muted-fg) !important; }
 .icon-button:hover { background: var(--muted); }
 /* actions: a row under the title, a column on the right from 1280px */
@@ -260,7 +260,7 @@ h2:has(.icon-button) { display: flex; align-items: center; gap: 10px; }
 #form > fieldset:has(> #fieldset-select:not(.hidden), > #fieldset-sort:not(.hidden)) { order: 3; flex: 1 1 100%; border-top: 1px solid var(--border); padding-top: 14px; }
 #form > fieldset:has(> #fieldset-select:not(.hidden), > #fieldset-sort:not(.hidden)) legend { float: left; width: 100%; }
 #form > fieldset:has(> #fieldset-select:not(.hidden), > #fieldset-sort:not(.hidden)) legend + div { clear: both; }
-#form > fieldset:has(> #fieldset-select:not(.hidden), > #fieldset-sort:not(.hidden)) .toggle::after { content: "▴"; }
+#form > fieldset:has(> #fieldset-select:not(.hidden), > #fieldset-sort:not(.hidden)) .toggle::after { content: "▴"; content: "▴" / ""; }
 #form label:has(input[type=checkbox]) { white-space: nowrap; }
 /* icons of Adminer have a transparent sign, their color is the background */
 .icon { background-color: var(--muted-fg); } .icon:hover { background-color: var(--primary); }
@@ -332,3 +332,7 @@ html {
   #schema .table, .badge { border: 1px solid; }
   .tabs a.active, .nav-group a[aria-current] { border: 2px solid Highlight; }
 }
+.skip { position: fixed; top: 8px; left: 8px; z-index: 9; padding: 10px 16px; border-radius: 8px; background: var(--primary); color: var(--primary-fg) !important; font-weight: 600; }
+.skip:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+#title:focus { outline: none; }
+.checkable tbody td a:not([href]) { color: inherit !important; text-decoration: none !important; }

@@ -174,6 +174,29 @@ class AdminerModernUi extends Adminer\Plugin
             'kind' => $this->lang('Type'),
             'foreignKey' => $this->lang('Foreign key'),
             'wordpressLink' => $this->lang('WordPress relation'),
+            'skip' => $this->lang('Skip to content'),
+            'menu' => $this->lang('Menu'),
+            'path' => $this->lang('Path'),
+            'server' => $this->lang('Server'),
+            'searchTables' => $this->lang('Search tables'),
+            'searchColumn' => $this->lang('Column to search'),
+            'searchValue' => $this->lang('Value to search'),
+            'row' => $this->lang('Row'),
+            'edit' => $this->lang('Edit'),
+            'select' => $this->lang('Select'),
+            'function' => $this->lang('Function'),
+            'query' => $this->lang('SQL query'),
+            'exportData' => $this->lang('Export data of {name}'),
+            'exportStructure' => $this->lang('Export structure of {name}'),
+            'commas' => $this->lang('with commas'),
+            'semicolons' => $this->lang('with semicolons'),
+            'pagesOf' => $this->lang('Pages of {name}'),
+            'dataOf' => $this->lang('Data of {name}'),
+            'columnsOf' => $this->lang('Columns of {name}'),
+            'unknown' => $this->lang('unknown'),
+            'database' => $this->lang('Database'),
+            'data' => $this->lang('Data'),
+            'table' => is_string($current) ? $current : '',
             'wordpress' => $this->wordpress,
             'wordpressNote' => $this->lang('Dashed links are the known relations of the WordPress tables: the database does not declare them as foreign keys.'),
         ];
@@ -235,7 +258,7 @@ class AdminerModernUi extends Adminer\Plugin
             echo "<a href='$url$key=$name'" . ($key === $active ? " class='active' aria-current='page'" : '') . ">$label</a> ";
         }
         if ($new !== null && $this->allowed('edit')) {
-            echo "<a class='new-row' href='{$url}edit=$name" . Adminer\h($new) . "'>+ " . $this->lang('New row') . '</a>';
+            echo "<a class='new-row' href='{$url}edit=$name" . Adminer\h($new) . "'><span aria-hidden='true'>+ </span>" . $this->lang('New row') . '</a>';
         }
         echo "\n";
     }
@@ -247,7 +270,7 @@ class AdminerModernUi extends Adminer\Plugin
             return;
         }
         $label = $this->lang('Actions');
-        echo "<aside class='db-actions' aria-label='$label'><span class='nav-label'>$label</span>";
+        echo "<aside class='db-actions' aria-label='$label'><span class='nav-label' aria-hidden='true'>$label</span>";
         foreach ($actions as $a) {
             echo '<a href="' . Adminer\h(Adminer\ME . "$a[0]=$value") . "\"><span class='ico ico-$a[1]'></span>$a[2]</a>\n";
         }
@@ -448,6 +471,26 @@ class AdminerModernUi extends Adminer\Plugin
             'contains' => 'contiene',
             'Value' => 'Valore',
             'Operator' => 'Operatore',
+            'Skip to content' => 'Vai al contenuto',
+            'Menu' => 'Menu',
+            'Path' => 'Percorso',
+            'Server' => 'Server',
+            'Search tables' => 'Cerca tabelle',
+            'Column to search' => 'Colonna in cui cercare',
+            'Value to search' => 'Valore da cercare',
+            'Row' => 'Riga',
+            'Edit' => 'Modifica',
+            'Select' => 'Seleziona',
+            'Function' => 'Funzione',
+            'SQL query' => 'Query SQL',
+            'Export data of {name}' => 'Esporta i dati di {name}',
+            'Export structure of {name}' => 'Esporta la struttura di {name}',
+            'with commas' => 'con virgole',
+            'with semicolons' => 'con punto e virgola',
+            'Pages of {name}' => 'Pagine di {name}',
+            'Data of {name}' => 'Dati di {name}',
+            'Columns of {name}' => 'Colonne di {name}',
+            'unknown' => 'sconosciuto',
             'SQL editor' => 'Editor SQL',
             'Suggestions' => 'Suggerimenti',
             'User' => 'Utente',

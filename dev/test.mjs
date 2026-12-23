@@ -47,7 +47,7 @@ await size(1500, 900); await go(RW); await shot('tables');
 const aligned = `(() => { const a = document.querySelector('.db-actions').getBoundingClientRect(), t = document.querySelector('#content .scrollable').getBoundingClientRect(); return a.left >= t.right && Math.abs(a.top - t.top) < 2; })()`;
 ok('actions on the right, aligned with the list', await ev(aligned));
 v = await text('.db-actions a'); ok('actions of the database', v.startsWith('Create table/Create view/Create procedure/Create function/Create event/') && /Alter database/.test(v) && /Privileges/.test(v), v);
-ok('title with the schema button', await ev(`document.querySelector('#title').textContent.trim() === 'Tables' && !!document.querySelector('#title #schema-link')`));
+ok('title with the schema button', await ev(`document.querySelector('#title').textContent.trim() === 'Tables' && !!document.querySelector('.title-row #schema-link')`));
 ok('no duplicate links', !await ev(visible('#content .links.hover')));
 ok('icons of tables and views', await ev(`document.querySelectorAll('#tables .ico-view').length === 1 && document.querySelectorAll('#tables .ico-table').length === 9`));
 ok('database can be changed', await ev(`${visible('#dbs select')} || ${visible('.nav-db strong')}`));
@@ -138,7 +138,7 @@ const ends = `(() => { const row = (table, field) => { const t = [...document.qu
 await go(SHOP); await shot('schema');
 v = await ev(ends); ok('schema: references point to their columns', Array.isArray(v) && v.length === 4 && v.every(d => d < 4), v);
 v = await ev(overlaps); ok('schema: tables do not overlap', v === 0, v);
-v = await text('#title'); ok('schema: title and permanent link', v === 'Database schemaPermanent link' && await ev(`!document.querySelector('.schema-note')`), v);
+v = await text('#title'); ok('schema: title and permanent link', v === 'Database schema' && await ev(visible('.title-row #schema-link')) && await ev(`!document.querySelector('.schema-note')`), v);
 const orders = await ev(`(() => { const r = [...document.querySelectorAll('#schema .table')].find(t => t.querySelector('b').textContent === 'orders').getBoundingClientRect(); return [r.left + 60, r.top + 100]; })()`);
 const mouse = (type, x, y, buttons = 0) => send('Input.dispatchMouseEvent', {type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: 1});
 await mouse('mouseMoved', ...orders); v = await ev(`document.querySelectorAll('#schema .references.on').length`); ok('schema: references of the table under the pointer', v === 9, v);
@@ -189,6 +189,19 @@ await size(320, 800); for (const url of Object.keys(PAGES)) { await go(RW + url)
 await send('Emulation.setEmulatedMedia', {features: [{name: 'forced-colors', value: 'active'}]}); await go(RW); await shot('forced-colors'); ok('high contrast: the icons are visible', await ev(`(() => { const s = getComputedStyle(document.querySelector('#tables .ico')); return s.forcedColorAdjust === 'none' && s.backgroundColor !== 'rgba(0, 0, 0, 0)'; })()`)); await send('Emulation.setEmulatedMedia', {features: []});
 for (const url of ['', '&select=wp_posts', '&table=wp_posts']) { await go(RO + url); await audit('read only ' + PAGES[url]); }
 await go('http://127.0.0.1:18437/?lang=it'); await send('Page.setBypassCSP', {enabled: false});
+
+// what a screen reader gets, in the order of reading
+await send('Accessibility.enable'); await size(1360, 900);
+const spoken = async url => { await go(url); await sleep(150); const nodes = (await send('Accessibility.getFullAXTree')).result.nodes, by = new Map(nodes.map(n => [n.nodeId, n])), out = []; const walk = n => { if (!n) return; if (!n.ignored) out.push(n.role?.value + ' ' + (n.name?.value || '').replace(/\s+/g, ' ').trim()); (n.childIds || []).forEach(c => walk(by.get(c))); }; walk(nodes[0]); return out; };
+const inOrder = (list, wanted) => { let i = -1; return wanted.every(w => (i = list.indexOf(w, i + 1)) >= 0); };
+v = await spoken(RW + '&select=wp_posts');
+ok('spoken: menu, title, pages, filters, query, data', inOrder(v, ['link Skip to content', 'navigation Menu', 'list Tables', 'main ', 'heading wp_posts', 'navigation Pages of wp_posts', 'button Columns', 'combobox Column to search', 'combobox Operator', 'searchbox Value to search', 'button Apply', 'StaticText SQL query: SELECT * FROM `wp_posts` LIMIT 50.', 'table Data of wp_posts', 'columnheader ID', 'link edit, ID 1', 'checkbox Select, ID 1']), v.filter(x => !/^(StaticText|InlineTextBox|generic|none|cell|option|listitem)/.test(x)).slice(20, 75));
+ok('spoken: no signs in the names', !v.some(x => /^(link|button|heading|columnheader) .*[»›▾▴↑↓+]/.test(x)), v.filter(x => /[»›▾▴↑↓+]/.test(x)).slice(0, 5));
+v = await spoken(RW + '&edit=wp_posts&where%5BID%5D=1'); ok('spoken: function and value of a column', inOrder(v, ['combobox Function, post_title', 'textbox post_title']) || inOrder(v, ['combobox Function, post_name', 'textbox post_name']), v.filter(x => /^(combobox|textbox|spinbutton)/.test(x)).slice(0, 12));
+v = await spoken(RW + '&dump='); ok('spoken: export', inOrder(v, ['group Output', 'group Format', 'radio CSV with commas', 'radio CSV with semicolons', 'checkbox Export structure of wp_posts', 'checkbox Export data of wp_posts']), v.filter(x => /^(group|radio|checkbox)/.test(x)).slice(0, 20));
+v = await spoken(RW); ok('spoken: numbers in the list of tables are not links', !v.some(x => /^link (~|\d|\?)/.test(x)) && v.includes('table Tables and views'), v.filter(x => /^link (~|\d|\?)/.test(x)).slice(0, 4));
+v = await ev(`{const a = document.querySelector('.skip'); a.focus(); a.click(); document.activeElement.id}`); ok('skip link goes to the title', v === 'title', v);
+await shot('spoken-tables'); await go(RW + '&dump='); await shot('spoken-export'); await go(RW + '&edit=wp_posts&where%5BID%5D=1'); await shot('spoken-edit');
 
 // logout
 await go(RW); await click(`document.querySelector('#logout').click()`); ok('logout', await ev(`!!document.querySelector('[name="auth[password]"]')`));

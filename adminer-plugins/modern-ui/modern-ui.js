@@ -12,7 +12,9 @@
   // the sidebar has no name of the application, the title of the page is its main heading
   if (title) { title.setAttribute('role', 'heading'); title.ariaLevel = 1; $$('#content h3').forEach(h => { h.setAttribute('role', 'heading'); h.ariaLevel = 2; }); }
   const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
-  const schema = $('#schema-link'); if (schema && title) title.append(schema);
+  const schema = $('#schema-link'); if (schema && title) { // next to the title and not in it, the name of the page is only its text
+    const row = el('div', {className: 'title-row'}); title.before(row); row.append(title, schema);
+  }
   const canvas = $('#schema');
   if (canvas) {
     title.firstChild.data = title.firstChild.data.replace(/:.*/, '');
@@ -144,11 +146,91 @@
     if ([...e.labels || []].some(l => clean(l.textContent)) || e.ariaLabel || e.getAttribute('aria-labelledby')) return;
     const name = clean(e.title) || nameOf(e); if (name) e.ariaLabel = name;
   });
+  const format = (text, value) => text.replace('{name}', () => value);
+  const attr = (e, values) => { if (e) Object.entries(values).forEach(([k, v]) => v === null ? e.removeAttribute(k) : e.setAttribute(k, v)); };
+  const table = modernUi.table || (title ? title.textContent.trim() : '');
+
+  // What a screen reader says. The names come before nameFields(), which gives a name only to the fields without one.
+  const speak = () => {
+    // filters of the data
+    $$('#fieldset-search select[name$="[col]"]').forEach(e => attr(e, {'aria-label': modernUi.searchColumn, 'aria-labelledby': null}));
+    $$('#fieldset-search select[name$="[op]"]').forEach(e => attr(e, {'aria-label': modernUi.operator, 'aria-labelledby': null}));
+    $$('#fieldset-search input[name$="[val]"]').forEach(e => attr(e, {'aria-label': modernUi.searchValue, 'aria-labelledby': null}));
+    // rows of the data: "Edit, ID 1" instead of many equal "edit"
+    $$('#table tbody tr').forEach(tr => {
+      const a = $('a[href*="&edit="]', tr); if (!a || tr.dataset.spoken) return;
+      const where = [...new URL(a.href).searchParams].filter(([k]) => k.startsWith('where[')).map(([k, v]) => k.slice(6, -1) + ' ' + v).join(', ') || `${modernUi.row} ${tr.rowIndex}`;
+      attr(a, {'aria-label': `${a.textContent.trim()}, ${where}`, 'aria-labelledby': null}); attr($('input[type=checkbox]', tr), {'aria-label': `${modernUi.select}, ${where}`, 'aria-labelledby': null});
+      tr.dataset.spoken = 1;
+    });
+    // edit of a row
+    $$('td.function select').forEach(e => { const th = $('th', e.closest('tr')); if (th) attr(e, {'aria-label': `${modernUi.function}, ${clean(th.textContent)}`, 'aria-labelledby': null}); });
+    // export
+    $$('input[type=radio][value="csv"]').forEach(e => { e.ariaLabel = 'CSV ' + modernUi.commas; });
+    $$('input[type=radio][value="csv;"]').forEach(e => { e.ariaLabel = 'CSV ' + modernUi.semicolons; });
+    $$('input[name="tables[]"][type=checkbox], input[name="data[]"]').forEach(e => { if (q.has('dump')) e.ariaLabel = format(e.name === 'data[]' ? modernUi.exportData : modernUi.exportStructure, e.value); });
+    // the highlighted SQL is made of dozens of pieces: hide it and give the whole text once
+    $$('#content p > code').forEach(code => {
+      $$('a[href]', code).forEach(a => { a.tabIndex = -1; }); // still links for the mouse
+      const text = code.textContent.replace(/\s+/g, ' ').trim(); if (code.dataset.spoken === text || !/\s/.test(text)) return;
+      attr(code, {'aria-hidden': 'true'});
+      const old = code.nextElementSibling; if (old && old.matches('.sr-only')) old.remove();
+      code.after(el('span', {className: 'sr-only', textContent: `${modernUi.query}: ${text}. `})); code.dataset.spoken = text;
+    });
+    // tables: names, headers and layout
+    $$('#content table').forEach(t => {
+      if (t.matches('.layout')) attr(t, {role: 'presentation'});
+      else if (!t.ariaLabel) {
+        let h = t.closest('.scrollable') || t; while (h && !(h.previousElementSibling && h.previousElementSibling.matches('h3'))) h = h.id === 'content' ? null : h.previousElementSibling || h.parentElement;
+        const near = h && clean(h.previousElementSibling.textContent);
+        t.ariaLabel = q.get('select') ? format(modernUi.dataOf, table) : near || (q.get('table') ? format(modernUi.columnsOf, table) : title ? title.textContent.trim() : '') || table;
+      }
+      if (!t.matches('.layout')) { $$('thead th', t).forEach(th => { th.scope = 'col'; }); $$('tbody th', t).forEach(th => { th.scope = 'row'; }); }
+    });
+    // groups of choices in the layout tables, their name is in the row header
+    $$('#content table.layout td').forEach(td => {
+      const th = $('th', td.parentNode); if (th && $$('input[type=radio], input[type=checkbox], select', td).length > 1) attr(td, {role: 'group', 'aria-label': clean(th.textContent)});
+    });
+    // links which open a part of the page are buttons with a state
+    $$('#content a.toggle').forEach(a => {
+      const target = document.getElementById((a.getAttribute('href') || '').slice(1)); if (!target) return;
+      const closed = target.classList.contains('hidden'); attr(a, {role: 'button', 'aria-expanded': String(!closed)});
+      if (!a.dataset.spoken) { a.dataset.spoken = 1; a.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); a.click(); } }); a.addEventListener('click', () => setTimeout(speak)); }
+    });
+  };
+  if (title) attr($('#legend-search .toggle'), {href: null}); // always open
+  // list of tables: the numbers were links with names like "16 KB", their pages are in the tabs of the table
+  if (home) $$('#content .checkable tbody td a').forEach(a => { attr(a, {href: null, title: null}); if (a.textContent.trim() === '?') { a.textContent = '–'; a.ariaLabel = modernUi.unknown; a.setAttribute('role', 'img'); } });
+  // path: words instead of signs
+  const path = $('#breadcrumb');
+  if (path) {
+    path.ariaLabel = modernUi.path;
+    [...path.childNodes].forEach(n => { if (n.nodeType === 3) n.remove(); });
+    const [, server, db] = $$(':scope > a', path);
+    $$(':scope > a', path).forEach(a => { a.title = ''; a.removeAttribute('title'); });
+    if (server) server.ariaLabel = `${modernUi.server}: ${server.textContent}`; if (db) db.ariaLabel = `${modernUi.database}: ${db.textContent}`;
+    attr($('#jump input[type=search]'), {'aria-label': modernUi.searchTables});
+  }
+  const tabs = $('.tabs'); attr(tabs, {role: 'navigation', 'aria-label': format(modernUi.pagesOf, table)});
+  const tab = $('.tabs [aria-current]'), db = q.get('db');
+  if (title) document.title = [title.textContent.trim(), tab && tab.textContent, db, 'Adminer'].filter(Boolean).join(' - ');
+  attr($('#menu'), {'aria-label': modernUi.menu}); attr($('#tables'), {'aria-label': modernUi.tables}); $$('#menu .nav-label').forEach(e => { if (e.closest('.nav-tables')) attr(e, {'aria-hidden': 'true'}); });
+  speak();
   nameFields();
   // Adminer adds fields later: columns, rows, the editor
   let waiting = false;
-  new MutationObserver(() => { if (!waiting) { waiting = true; setTimeout(() => { waiting = false; nameFields(); }, 50); } }).observe(document.body, {childList: true, subtree: true});
-  $$('#content th:empty').forEach(th => th.setAttribute('role', 'cell'));
+  new MutationObserver(() => { if (!waiting) { waiting = true; setTimeout(() => { waiting = false; speak(); nameFields(); }, 50); } }).observe(document.body, {childList: true, subtree: true});
+  $$('#content table:not(.layout) th:empty').forEach(th => th.setAttribute('role', 'cell'));
   // printed after this script
-  addEventListener('DOMContentLoaded', () => { const user = $('.logout'); if (user) { user.setAttribute('role', 'region'); user.ariaLabel = modernUi.user; } });
+  addEventListener('DOMContentLoaded', () => { const user = $('.logout'); if (user) { attr(user, {role: 'region', 'aria-label': modernUi.user}); attr($('#donation'), {'aria-label': $('#donation')?.title}); }
+    // the sidebar is first on the screen: first also in the page, with a link to skip it
+    const foot = $('#foot'), content = $('#content');
+    if (foot && content && title) {
+      const focused = document.activeElement, list = $('#tables'), before = $('[aria-owns]') || content, y = list ? list.scrollTop : 0;
+      before.before(foot); if (list) list.scrollTop = y;
+      if (focused !== document.body && document.activeElement !== focused) focused.focus();
+      title.tabIndex = -1;
+      document.body.prepend(el('a', {href: '#title', className: 'skip', textContent: modernUi.skip, onclick: e => { e.preventDefault(); title.focus(); title.scrollIntoView({block: 'nearest'}); }}));
+    }
+  });
 })();
