@@ -3,5 +3,5 @@
 return [new AdminerModernUi([
     'readOnly' => true,
     'hide' => ['lang', 'logout', 'server'],
-    'badges' => [['<b>copy</b>', 'preview']],
+    'badges' => [['Copy of <site>', 'preview']],
 ])];

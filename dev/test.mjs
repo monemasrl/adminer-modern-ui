@@ -1,7 +1,7 @@
 // Functional tests in Chrome (DevTools protocol), after dev/start.sh. They change the sample data.
 //   node dev/test.mjs [directory for screenshots]      CHROME=<path> for another executable
 import {spawn} from 'node:child_process';
-import {mkdtempSync, writeFileSync} from 'node:fs';
+import {mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', PORT = 18565, SHOTS = process.argv[2];
@@ -120,7 +120,7 @@ await ev(`document.querySelector('#menuopen button').click()`); await sleep(200)
 await size(1360, 900); await login('http://localhost:18438/', 'site_ro');
 await go(RO); await shot('readonly'); ok('read only: badge, no actions, no errors', await ev(`${visible('.badge.neutral')} && !document.querySelector('.db-actions') && !/denied/.test(document.querySelector('#content').innerText)`));
 ok('hidden language, logout and server', !await ev(visible('#lang, #logout, #breadcrumb a')));
-v = await ev(`(() => { const b = document.querySelector('.badge.preview'); return b && b.offsetHeight && b.textContent; })()`); ok('custom badge is printed as text', v === '<b>copy</b>', v);
+v = await ev(`(() => { const b = document.querySelector('.badge.preview'); return b && b.offsetHeight && b.textContent; })()`); ok('custom badge is printed as text', v === 'Copy of <site>', v);
 await go(RO + '&select=wp_posts'); v = await ev(`[...document.querySelectorAll('#breadcrumb a')].filter(e => e.offsetWidth).map(e => e.textContent).join()`); ok('breadcrumb without the server', v === 'site', v);
 await go(RO);
 v = await text('.nav-group:not(.nav-tables) a'); ok('read only: no import', v === 'All tables/SQL command/Export', v);
@@ -158,6 +158,37 @@ await go(RW.replace('db=site', 'db=plain') + '&schema='); await shot('schema-no-
 v = await ev(overlaps); ok('schema without foreign keys: tables do not overlap', v === 0, v);
 v = await ev(`new Set([...document.querySelectorAll('#schema .table')].map(t => t.offsetLeft)).size`); ok('schema without foreign keys: more columns and a note', v > 1 && await ev(visible('.schema-note')), v);
 await size(390, 844, true); await go(SHOP); v = await ev(`document.documentElement.scrollWidth`); ok('schema on a phone: only the canvas scrolls', v <= 390, v); await size(1360, 900);
+
+// accessibility: axe-core with the rules of WCAG 2.2 A and AA and the best practices
+const AXE = readFileSync(new URL('.cache/axe-4.14.1.js', import.meta.url), 'utf8');
+const audit = async name => { await sleep(100); await ev(AXE + ';0'); const r = await ev(`axe.run(document, {runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']}).then(r => JSON.stringify(r.violations.map(v => v.id + ' (' + v.nodes.length + ') ' + v.nodes[0].target)))`); ok('axe: ' + name, r === '[]', r); };
+await send('Page.setBypassCSP', {enabled: true});
+const PAGES = {'': 'tables', '&select=wp_posts': 'data', '&select=published_posts': 'data of a view', '&table=wp_posts': 'structure', '&edit=wp_posts&where%5BID%5D=1': 'edit', '&edit=wp_posts': 'new row',
+  '&create=wp_users': 'alter table', '&create=': 'create table', '&indexes=wp_posts': 'indexes', '&foreign=wp_posts': 'foreign key', '&trigger=wp_posts': 'trigger', '&check=wp_posts': 'check', '&view=': 'view', '&event=': 'event',
+  '&procedure=': 'procedure', '&sql=': 'SQL', '&import=': 'import', '&dump=': 'export', '&schema=': 'schema', '&privileges=': 'privileges', '&user=': 'user', '&database=': 'database', '&select=wp_posts&columns%5B0%5D%5Bcol%5D=ID&order%5B0%5D=ID': 'data with columns and order'};
+for (const [url, name] of Object.entries(PAGES)) { await go(RW + url); await audit(name); }
+await go('http://127.0.0.1:18437/?server=db&username=site'); await audit('databases');
+await go(RW + '&dump='); v = await ev(`document.querySelector('[name=db_style]').ariaLabel + '/' + document.querySelector('[name=data_style]').ariaLabel`); ok('names of the fields: export', v === 'Database/Data', v);
+await go(RW + '&create=wp_users'); v = await ev(`document.querySelector('#content [name=name]').ariaLabel + '/' + document.querySelector('[name="fields[1][unsigned]"]').ariaLabel + '/' + document.querySelector('[name=Collation]').ariaLabel`); ok('names of the fields: table', v === 'Table name/Options: unsigned/collation', v);
+await go(RW + '&user='); v = await ev(`[...document.querySelectorAll('#content input[name^="grants["][type=checkbox]')].slice(0, 2).map(e => e.ariaLabel).join('/')`); ok('names of the fields: privileges', v === 'All privileges/Grant option', v); await go(RW + '&create=wp_users');
+await ev(`document.querySelector('[name="add[1]"]').click()`); await sleep(300); await audit('alter table with a new column');
+await go(RW); await ev(`{const f = document.querySelector('#nav-filter'); f.value = 'term'; f.oninput()}`); v = await text('#nav-count'); ok('filter: the result is announced', v === 'Tables: 2' && await ev(`document.querySelector('#nav-count').getAttribute('role') === 'status'`), v);
+// schema with the keyboard and as text
+await send('Network.deleteCookies', {name: 'adminer_schema-shop', url: 'http://127.0.0.1:18437/'}); await go(SHOP); v = await text('.schema-links tbody tr:first-child td, .schema-links summary'); ok('schema: links as text', /^Links between the tables \(7\)/.test(v) && /\.\w+/.test(v) && /Foreign key/.test(v), v);
+await ev(`document.querySelector('.schema-links').open = true`); await audit('schema with the list of links'); await shot('schema-links');
+const position = `(() => { const t = [...document.querySelectorAll('#schema .table')].find(t => t.querySelector('b').textContent === 'orders'); t.querySelector('a').focus(); return [t.offsetLeft, t.offsetTop]; })()`;
+const start = await ev(position); for (const [key, code] of [['ArrowDown', 40], ['ArrowDown', 40], ['ArrowRight', 39]]) { await send('Input.dispatchKeyEvent', {type: 'keyDown', key, windowsVirtualKeyCode: code}); await send('Input.dispatchKeyEvent', {type: 'keyUp', key, windowsVirtualKeyCode: code}); }
+v = await ev(position); ok('schema: arrow keys move a table', v[0] - start[0] === 20 && v[1] - start[1] === 40, [start, v]); v = await ev(ends); ok('schema: references follow a table moved with the keyboard', v.every(d => d < 4), v);
+// everything can be reached with Tab, with a visible focus
+await go(RW + '&select=wp_posts'); await ev(`window.reached = new Set(); window.unseen = []; document.activeElement.blur()`);
+for (let i = 0; i < 45; i++) { await send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9}); await ev(`{const e = document.activeElement; reached.add(e); if (e !== document.body && getComputedStyle(e).outlineStyle === 'none') unseen.push(e.outerHTML.slice(0, 80))}`); }
+v = await ev(`[reached.size, unseen.length, unseen[0]]`); ok('Tab: no trap, the focus is visible', v[0] > 40 && v[1] === 0, v);
+await size(390, 844, true); for (const url of ['', '&select=wp_posts', '&schema=']) { await go(RW + url); await audit('phone ' + PAGES[url]); } await size(1360, 900);
+// zoom at 400% of a 1280px window, high contrast
+await size(320, 800); for (const url of Object.keys(PAGES)) { await go(RW + url); v = await ev(`document.documentElement.scrollWidth`); ok('400% zoom: no horizontal scroll in ' + PAGES[url], v <= 320, v); } await size(1360, 900);
+await send('Emulation.setEmulatedMedia', {features: [{name: 'forced-colors', value: 'active'}]}); await go(RW); await shot('forced-colors'); ok('high contrast: the icons are visible', await ev(`(() => { const s = getComputedStyle(document.querySelector('#tables .ico')); return s.forcedColorAdjust === 'none' && s.backgroundColor !== 'rgba(0, 0, 0, 0)'; })()`)); await send('Emulation.setEmulatedMedia', {features: []});
+for (const url of ['', '&select=wp_posts', '&table=wp_posts']) { await go(RO + url); await audit('read only ' + PAGES[url]); }
+await go('http://127.0.0.1:18437/?lang=it'); await send('Page.setBypassCSP', {enabled: false});
 
 // logout
 await go(RW); await click(`document.querySelector('#logout').click()`); ok('logout', await ev(`!!document.querySelector('[name="auth[password]"]')`));

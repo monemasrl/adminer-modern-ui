@@ -1,0 +1,36 @@
+name: Accessibility problem
+description: Something is difficult or impossible to use, for example with a keyboard, a screen reader, zoom or high contrast
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for telling us. Only the first question is required. Please do not include real data of your database.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What were you trying to do, and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see the same problem?
+      description: The page of Adminer and the steps, if you know them. A screenshot or a recording is optional.
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, operating system and assistive technology
+      description: With versions, if you know them. For example Firefox 140, Windows 11, NVDA 2026.1.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions of Adminer and of the plugin
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How much does it affect you?
+      options:
+        - I cannot complete the task
+        - It is very difficult, but there is another way
+        - It is annoying or inconsistent
+        - It is a small problem

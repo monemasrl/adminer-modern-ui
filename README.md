@@ -4,13 +4,13 @@ A plugin which gives [Adminer](https://www.adminer.org/) a modern interface: a s
 pages of a table, a panel with the actions, icons, and a layout which works on phones. It is not a fork: Adminer stays
 unmodified and can be updated on its own.
 
-![List of tables](docs/tables.png)
+![List of the tables of a database, with a sidebar on the left and a panel of actions on the right](docs/tables.png)
 
 | Data | Structure |
 |---|---|
-| ![Data](docs/data.png) | ![Structure](docs/structure.png) |
+| ![Rows of a table with the search fields above them](docs/data.png) | ![Columns, indexes and actions of a table](docs/structure.png) |
 
-![Database schema](docs/schema.png)
+![Diagram of the tables of WordPress connected by dashed lines](docs/schema.png)
 
 The database schema draws the declared foreign keys. WordPress does not declare any: the known relations of its core tables
 are drawn as dashed lines, only in this page and without changing the database.
@@ -55,6 +55,12 @@ return [
 
 **`readOnly` and `hide` only change the interface, they are not a protection.** To prevent writes, log in with a database
 user without write privileges.
+
+## Accessibility
+
+We work toward WCAG 2.2 level AA: names for all the fields, keyboard, contrast, high contrast mode, zoom at 400%. The tests
+check 24 pages with axe-core. [Accessibility statement](ACCESSIBILITY.md): what is tested, known limitations and how to
+report a problem.
 
 ## Compatibility
 

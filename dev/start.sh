@@ -11,6 +11,13 @@ if [ ! -f ".cache/adminer-$VERSION.php" ]; then
   echo "$SHA256  .cache/download" | shasum -a 256 -c - >/dev/null || { echo "Unexpected sha256 of Adminer" >&2; exit 1; }
   mv .cache/download ".cache/adminer-$VERSION.php"
 fi
+AXE=4.14.1
+if [ ! -f ".cache/axe-$AXE.js" ]; then
+  curl -fsSL "https://registry.npmjs.org/axe-core/-/axe-core-$AXE.tgz" | tar xzO package/axe.min.js > .cache/download
+  echo "29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c  .cache/download" | shasum -a 256 -c - >/dev/null \
+    || { echo "Unexpected sha256 of axe-core" >&2; exit 1; }
+  mv .cache/download ".cache/axe-$AXE.js"
+fi
 docker network create modern-ui >/dev/null
 docker run -d --rm --name modern-ui-db --network modern-ui --network-alias db -e MARIADB_ROOT_PASSWORD=x \
   -e MARIADB_DATABASE=site -e MARIADB_USER=site -e MARIADB_PASSWORD=x mariadb:lts >/dev/null

@@ -160,6 +160,20 @@ class AdminerModernUi extends Adminer\Plugin
             'contains' => $this->lang('contains'),
             'value' => $this->lang('Value'),
             'noKeys' => $this->lang('No foreign keys in this database, so there are no links between the tables.'),
+            'tables' => $this->lang('Tables'),
+            'operator' => $this->lang('Operator'),
+            'editor' => $this->lang('SQL editor'),
+            'suggestions' => $this->lang('Suggestions'),
+            'user' => $this->lang('User'),
+            'primary' => $this->lang('Primary key'),
+            'canvas' => $this->lang('Diagram of the tables'),
+            'move' => $this->lang('Arrow keys move the table'),
+            'links' => $this->lang('Links between the tables'),
+            'from' => $this->lang('From'),
+            'to' => $this->lang('To'),
+            'kind' => $this->lang('Type'),
+            'foreignKey' => $this->lang('Foreign key'),
+            'wordpressLink' => $this->lang('WordPress relation'),
             'wordpress' => $this->wordpress,
             'wordpressNote' => $this->lang('Dashed links are the known relations of the WordPress tables: the database does not declare them as foreign keys.'),
         ];
@@ -198,7 +212,7 @@ class AdminerModernUi extends Adminer\Plugin
         }
         $filter = Adminer\h($this->lang('Filter tables'));
         echo '<div class="nav-group nav-tables"><span class="nav-label">' . $this->lang('Tables') . " ($count)</span>"
-            . "<input type='search' id='nav-filter' placeholder='$filter' aria-label='$filter'><ul id='tables'>\n$items</ul></div>\n";
+            . "<input type='search' id='nav-filter' placeholder='$filter' aria-label='$filter'><p id='nav-count' class='sr-only' role='status'></p><ul id='tables'>\n$items</ul></div>\n";
         return true;
     }
 
@@ -433,6 +447,19 @@ class AdminerModernUi extends Adminer\Plugin
             'Columns' => 'Colonne',
             'contains' => 'contiene',
             'Value' => 'Valore',
+            'Operator' => 'Operatore',
+            'SQL editor' => 'Editor SQL',
+            'Suggestions' => 'Suggerimenti',
+            'User' => 'Utente',
+            'Primary key' => 'Chiave primaria',
+            'Diagram of the tables' => 'Diagramma delle tabelle',
+            'Arrow keys move the table' => 'I tasti freccia spostano la tabella',
+            'Links between the tables' => 'Collegamenti tra le tabelle',
+            'From' => 'Da',
+            'To' => 'A',
+            'Type' => 'Tipo',
+            'Foreign key' => 'Chiave esterna',
+            'WordPress relation' => 'Relazione di WordPress',
             'No foreign keys in this database, so there are no links between the tables.'
                 => 'Questo database non ha chiavi esterne, quindi non ci sono collegamenti tra le tabelle.',
             'Dashed links are the known relations of the WordPress tables: the database does not declare them as foreign keys.'
