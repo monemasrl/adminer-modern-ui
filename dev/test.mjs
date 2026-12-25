@@ -12,7 +12,9 @@ const chrome = spawn(CHROME, [`--blink-settings=primaryHoverType=${hover},availa
   '--user-data-dir=' + mkdtempSync(tmpdir() + '/modern-ui-'), '--window-size=1360,900', 'about:blank'], {stdio: 'ignore'});
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let page;
-for (let i = 0; i < 100 && !page; i++) { await sleep(100); try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find(x => x.type === 'page'); } catch {} }
+// the first start on a new computer can be slow
+for (let i = 0; i < 600 && !page; i++) { await sleep(100); try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find(x => x.type === 'page'); } catch {} }
+if (!page) { console.log('Chrome did not start in 60 seconds, exit code ' + chrome.exitCode); chrome.kill(); process.exit(1); }
 const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
 let id = 0, failed = 0, passed = 0; const pending = new Map(), errors = [];
 ws.onmessage = e => {
