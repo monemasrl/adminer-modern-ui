@@ -180,7 +180,6 @@ table.layout td.function select { width: 110px; color: var(--muted-fg); font-siz
 table.layout td:last-child > input:not([type=checkbox], [type=radio]), table.layout td:last-child > textarea { width: 100%; }
 table.layout td:last-child > textarea { min-height: 96px; max-height: 320px; display: block; }
 
-#menuopen .icon { background-color: var(--muted-fg); border-radius: 6px; }
 @media (max-width: 800px) {
   #content { margin-inline-start: 0 !important; padding: 20px 16px; }
   #breadcrumb { padding-inline-start: 40px; } #form > fieldset > div > div { flex-wrap: wrap; } #form > fieldset:has(#fieldset-search) { flex: 1 1 100%; } #form input[type=search] { flex: 1 1 140px; min-width: 0; } #jump input[type="search"] { width: 180px; }
@@ -196,7 +195,6 @@ table.layout td:last-child > textarea { min-height: 96px; max-height: 320px; dis
 
 /* details */
 fieldset:has(> legend + div [name=query]) { margin-top: 20px; }
-.icon { background-color: transparent; border-radius: 6px; } .icon:hover { background-color: var(--muted); }
 table.layout label, #content > form > p label, #form > p label { margin-right: 14px; }
 table.layout td > select + label, table.layout td label:first-child { margin-left: 0; } table.layout td > select { margin-right: 12px; }
 #content > form > table label.block { margin: 0; display: flex; align-items: center; gap: 6px; } #content > form > table td[align=right] label.block, #content > form > table th:last-child label.block { justify-content: flex-end; }
@@ -262,8 +260,20 @@ html {
 #form > fieldset:has(> #fieldset-select:not(.hidden), > #fieldset-sort:not(.hidden)) legend + div { clear: both; }
 #form > fieldset:has(> #fieldset-select:not(.hidden), > #fieldset-sort:not(.hidden)) .toggle::after { content: "▴"; content: "▴" / ""; }
 #form label:has(input[type=checkbox]) { white-space: nowrap; }
-/* icons of Adminer have a transparent sign, their color is the background */
-.icon { background-color: var(--muted-fg); } .icon:hover { background-color: var(--primary); }
+/* icons of Adminer: images with a thick border, replaced by the ones of Lucide */
+html {
+  --ico-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='M12 5v14'/%3E%3C/svg%3E");
+  --ico-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E");
+  --ico-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='12' r='1'/%3E%3Ccircle cx='9' cy='5' r='1'/%3E%3Ccircle cx='9' cy='19' r='1'/%3E%3Ccircle cx='15' cy='12' r='1'/%3E%3Ccircle cx='15' cy='5' r='1'/%3E%3Ccircle cx='15' cy='19' r='1'/%3E%3C/svg%3E");
+  --ico-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16'/%3E%3Cpath d='M4 12h16'/%3E%3Cpath d='M4 18h16'/%3E%3C/svg%3E");
+}
+.icon { display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: none; color: var(--muted-fg); cursor: pointer; }
+.icon::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--i) center/contain no-repeat; mask: var(--i) center/contain no-repeat; }
+.icon:hover { background: var(--accent); color: var(--accent-fg); }
+.icon-plus { --i: var(--ico-plus); } .icon-cross { --i: var(--ico-x); } .icon-cross:hover { background: var(--danger-subtle); color: var(--danger-fg); }
+.icon-move { --i: var(--ico-grip); cursor: grab; } #menuopen .icon { --i: var(--ico-menu); cursor: pointer; }
+.icon-copy { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E"); }
+.icon-copy.copied { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
 tbody tr:last-child td.hover, tbody tr:last-child:hover td.hover { border-bottom-width: 0; }
 /* bottom bar: labels and controls at the same height */
 .footer > div { align-items: flex-start; }
@@ -338,7 +348,7 @@ button.link.info::after { content: none; }
 #shortcuts button { height: 36px; padding: 0 16px; border: 1px solid var(--input); border-radius: 8px; background: var(--card); color: inherit; font: inherit; font-weight: 500; cursor: pointer; } #shortcuts button:hover { background: var(--muted); }
 
 /* accessibility: targets of at least 24px, high contrast mode of the system */
-.icon { width: 24px; height: 24px; } #content fieldset:not(#form > fieldset) .toggle { display: inline-block; min-height: 24px; line-height: 24px; }
+.icon { width: 28px; height: 28px; } #content fieldset:not(#form > fieldset) .toggle { display: inline-block; min-height: 24px; line-height: 24px; }
 #nav-count:not(.sr-only) { margin: 8px 12px; color: var(--muted-fg); font-size: 13px; }
 #schema .table:focus-within { box-shadow: 0 0 0 2px var(--primary), 0 4px 12px rgba(17,24,39,.12); }
 @media (max-width: 800px) {
@@ -348,7 +358,7 @@ button.link.info::after { content: none; }
   #content input[type=file] { max-width: 100%; }
 }
 @media (forced-colors: active) {
-  .ico, .icon, #schema .table i::after, .checkable tbody th a::before { forced-color-adjust: none; background-color: CanvasText !important; }
+  .ico, .icon::before, #schema .table i::after, .checkable tbody th a::before { forced-color-adjust: none; background-color: CanvasText !important; }
   #schema .table, .badge { border: 1px solid; }
   .tabs a.active, .nav-group a[aria-current] { border: 2px solid Highlight; }
 }
