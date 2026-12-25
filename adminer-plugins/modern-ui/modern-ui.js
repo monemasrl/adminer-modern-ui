@@ -213,7 +213,7 @@
     $$('#table tbody tr').forEach(tr => {
       const a = $('a[href*="&edit="]', tr); if (!a || tr.dataset.spoken) return;
       const where = [...new URL(a.href).searchParams].filter(([k]) => k.startsWith('where[')).map(([k, v]) => k.slice(6, -1) + ' ' + v).join(', ') || `${modernUi.row} ${tr.rowIndex}`;
-      attr(a, {'aria-label': `${a.textContent.trim()}, ${where}`, 'aria-labelledby': null}); attr($('input[type=checkbox]', tr), {'aria-label': `${modernUi.select}, ${where}`, 'aria-labelledby': null});
+      attr(a, {title: a.textContent.trim(), 'aria-label': `${a.textContent.trim()}, ${where}`, 'aria-labelledby': null}); attr($('input[type=checkbox]', tr), {'aria-label': `${modernUi.select}, ${where}`, 'aria-labelledby': null});
       tr.dataset.spoken = 1;
     });
     // edit of a row

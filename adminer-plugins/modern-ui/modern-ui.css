@@ -139,7 +139,11 @@ tbody tr:hover td, tbody tr:hover th { background: var(--background) !important;
 .js .checkable .checked td, .js .checkable .checked th, .js .checkable .checked td.hover { background: var(--accent) !important; }
 #table td:not(:has(textarea, input)) { max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
 #table td.check { max-width: none; border-right: 1px solid var(--border); white-space: nowrap; z-index: 1; }
-#table td .edit, #table td .edit:visited { font-weight: 600; font-size: 13px; margin-right: 8px; }
+/* the text stays for screen readers and for the tooltip set by the script */
+#table td .edit { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-inline-end: 6px; border-radius: 6px; font-size: 0; vertical-align: middle; }
+#table td .edit, #table td .edit:visited { color: var(--muted-fg); }
+#table td .edit::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--ico-edit) center/contain no-repeat; mask: var(--ico-edit) center/contain no-repeat; }
+#table td .edit:hover { background: var(--accent); color: var(--accent-fg); }
 .modern-ui-readonly #table td .edit { display: none; }
 .number, td[align=right] { text-align: right !important; }
 td[align=right] a, td[align=right] a:visited { color: var(--muted-fg); }
@@ -373,7 +377,7 @@ button.link.info::after { content: none; }
   #content input[type=file] { max-width: 100%; }
 }
 @media (forced-colors: active) {
-  .ico, .icon::before, #schema .table i::after, .checkable tbody th a::before { forced-color-adjust: none; background-color: CanvasText !important; }
+  .ico, .icon::before, #table td .edit::before, #schema .table i::after, .checkable tbody th a::before { forced-color-adjust: none; background-color: CanvasText !important; }
   #schema .table, .badge { border: 1px solid; }
   .tabs a.active, .nav-group a[aria-current] { border: 2px solid Highlight; }
 }
