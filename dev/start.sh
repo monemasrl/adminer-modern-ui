@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Local test with Docker: MariaDB with sample data and Adminer with the plugin.
-#   18437 default options, 18438 read only (user site_ro)
+#   18437 default options, 18438 read only (user site_ro), 18439 theme slate
 set -euo pipefail
 cd "$(dirname "$0")"
 VERSION=6.3.3
@@ -21,8 +21,9 @@ fi
 docker network create modern-ui >/dev/null
 docker run -d --rm --name modern-ui-db --network modern-ui --network-alias db -e MARIADB_ROOT_PASSWORD=x \
   -e MARIADB_DATABASE=site -e MARIADB_USER=site -e MARIADB_PASSWORD=x mariadb:lts >/dev/null
-for m in rw:18437 ro:18438; do
+for m in rw:18437 ro:18438 slate:18439; do
   config=/dev/null; [ "${m%%:*}" = ro ] && config="$PWD/adminer-plugins-readonly.php"
+  [ "${m%%:*}" = slate ] && config="$PWD/adminer-plugins-slate.php"
   # phpmyadmin is only used as a PHP image with mysqli
   docker run -d --rm --name "modern-ui-${m%%:*}" --network modern-ui -p "127.0.0.1:${m##*:}:8000" -w /app \
     -v "$PWD/../adminer-plugins:/app/adminer-plugins:ro" -v "$PWD/.cache/adminer-$VERSION.php:/app/index.php:ro" -v "$config:/config.php:ro" \
@@ -37,3 +38,4 @@ docker exec -i modern-ui-db mariadb -uroot -px site < seed.sql
 echo "Server db, password x"
 echo "http://127.0.0.1:18437/?server=db&username=site&db=site"
 echo "http://localhost:18438/?server=db&username=site_ro&db=site   (read only)"
+echo "http://slate.localhost:18439/?server=db&username=site&db=site   (theme slate)"

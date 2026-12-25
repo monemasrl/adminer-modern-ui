@@ -15,6 +15,47 @@
   const schema = $('#schema-link'); if (schema && title) { // next to the title and not in it, the name of the page is only its text
     const row = el('div', {className: 'title-row'}); title.before(row); row.append(title, schema);
   }
+  // first line: path, search and the main command; second line: title and pages of the table
+  const pages = $('.tabs');
+  if (title && pages) {
+    const add = $('.new-row', pages), jump = $('#jump'); if (add && jump) $('#breadcrumb').append(add);
+    const row = el('div', {className: 'title-row'}); title.before(row); row.append(title, pages);
+  }
+  // the sidebar can be closed, the choice is remembered
+  const toggle = $('#sidebar-toggle'), SIDEBAR = 'modern-ui-sidebar';
+  const sidebar = open => { document.documentElement.classList.toggle('sidebar-closed', !open); toggle.ariaExpanded = String(open); };
+  if (toggle) {
+    try { sidebar(localStorage.getItem(SIDEBAR) !== 'closed'); } catch {}
+    toggle.onclick = () => { const open = document.documentElement.classList.contains('sidebar-closed'); sidebar(open); try { localStorage.setItem(SIDEBAR, open ? 'open' : 'closed'); } catch {} };
+  }
+  // structure: the sections are tabs with the number of their items
+  const grid = q.get('table') && $('#content > .scrollable');
+  if (grid) {
+    const sections = [[grid, modernUi.columns, 'columns']];
+    ['indexes', 'foreign-keys', 'checks', 'triggers'].forEach(id => {
+      const h = document.getElementById(id), box = h && h.closest('#content > div'); if (!box) return;
+      h.classList.add('sr-only');
+      if (!$('table', box)) box.append(el('p', {className: 'section-empty', textContent: modernUi.none}));
+      sections.push([box, modernUi[id], id]);
+    });
+    if (sections.length > 1) {
+      const list = el('div', {className: 'section-tabs', role: 'tablist', ariaLabel: modernUi.sections});
+      const show = (i, focus) => sections.forEach(([box, , id], j) => { box.hidden = i !== j; const t = list.children[j]; t.ariaSelected = String(i === j); t.tabIndex = i === j ? 0 : -1; if (i === j && focus) t.focus(); });
+      sections.forEach(([box, name, id], i) => {
+        const count = $$('tbody tr', box).length;
+        box.classList.add('section-panel'); box.id = 'panel-' + id; box.setAttribute('role', 'tabpanel'); box.setAttribute('aria-labelledby', 'tab-' + id);
+        list.append(el('button', {type: 'button', id: 'tab-' + id, role: 'tab', onclick: () => show(i), onkeydown: e => {
+          const last = sections.length - 1, step = document.dir === 'rtl' ? -1 : 1;
+          const to = {ArrowRight: i + step, ArrowLeft: i - step, Home: 0, End: last}[e.key]; if (to === undefined) return;
+          e.preventDefault(); show(to < 0 ? last : to > last ? 0 : to, true);
+        }}, name + ' ', el('span', {className: 'count', textContent: count})));
+        list.lastChild.setAttribute('aria-controls', box.id);
+      });
+      grid.before(list);
+      const fromHash = () => show(Math.max(0, sections.findIndex(s => '#' + s[2] === location.hash)));
+      fromHash(); addEventListener('hashchange', fromHash);
+    }
+  }
   const canvas = $('#schema');
   if (canvas) {
     title.firstChild.data = title.firstChild.data.replace(/:.*/, '');
@@ -137,7 +178,8 @@
     const first = line && ($('th', line) || line.cells[0]);
     if (first && first !== cell && !$(FIELD, first) && clean(first.textContent)) return clean(first.textContent);
     const header = cell && table.tHead && table.tHead.rows[0] && table.tHead.rows[0].cells[cell.cellIndex];
-    if (header && !header.contains(e)) { const text = clean(header.innerText), part = word(e); if (text) return part ? `${text}: ${part}` : text; }
+    if (header && !header.contains(e)) { const shown = clean(header.innerText), at = header.textContent.toLowerCase().indexOf(shown.toLowerCase()); // the CSS prints it in capitals
+      const text = at < 0 ? shown : header.textContent.substr(at, shown.length), part = word(e); if (text) return part ? `${text}: ${part}` : text; }
     const legend = e.closest('fieldset') && $('legend', e.closest('fieldset'));
     if (legend && clean(legend.textContent)) return clean(legend.textContent);
     return e.matches('pre') ? modernUi.editor : clean((e.placeholder || '').replace(/^\(|\)$/g, '') || word(e) || e.name.replace(/_/g, ' '));
@@ -231,7 +273,7 @@
     const sort = $('#legend-sort .toggle');
     const focusSort = () => { if ($('#fieldset-sort').classList.contains('hidden')) sort.click(); const s = $('#fieldset-sort select'); if (s) s.focus(); };
     const inPage = [['/', () => { const e = search(); if (e) { e.focus(); e.select(); } }, t.focusSearch], ...(sort ? [['o', focusSort, t.focusSort]] : []), ['?', () => help(), t.showShortcuts]];
-    const filter = () => { if (!seen(f)) return false; f.focus(); f.select(); return true; };
+    const filter = () => { if (toggle && f && !seen(f)) sidebar(true); if (!seen(f)) return false; f.focus(); f.select(); return true; };
     // changes which would be lost: the forms which only read (the filters, the choice of the rows) do not count
     document.addEventListener('input', e => { if (e.target.closest('#content form[method=post]') && !e.target.closest('.checkable, #table .check')) dirty = true; });
     const editable = e => e.isContentEditable || e.matches('textarea, select, input:not([type=checkbox], [type=radio], [type=submit], [type=button], [type=image], [type=file])');
@@ -268,7 +310,7 @@
     const foot = $('.nav-foot'); if (foot) foot.append(el('button', {type: 'button', id: 'shortcuts-open', textContent: t.shortcuts, onclick: help}));
   }
   // printed after this script
-  addEventListener('DOMContentLoaded', () => { const user = $('.logout'); if (user) { attr(user, {role: 'region', 'aria-label': modernUi.user}); attr($('#donation'), {'aria-label': $('#donation')?.title}); }
+  addEventListener('DOMContentLoaded', () => { const user = $('.logout'); if (user) { attr(user, {role: 'region', 'aria-label': modernUi.user}); const name = $('span', user); if (name) user.prepend(el('i', {className: 'avatar', ariaHidden: 'true', textContent: name.textContent.trim().charAt(0).toUpperCase()})); attr($('#donation'), {'aria-label': $('#donation')?.title}); }
     // the sidebar is first on the screen: first also in the page, with a link to skip it
     const foot = $('#foot'), content = $('#content');
     if (foot && content && title) {

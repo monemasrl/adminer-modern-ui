@@ -52,6 +52,7 @@ return [
 | `readOnly` | `null` | `true` or `false` prints a badge under the database name; `true` also hides the commands which write |
 | `hide` | `[]` | Commands to hide, by URL parameter: `sql`, `import`, `dump`, `database`, `privileges`, `create`, `view`...; also `lang`, `logout` and `server` (in the breadcrumb), useful if Adminer is opened by another application |
 | `shortcuts` | `true` | `false` disables the keyboard shortcuts of the plugin |
+| `theme` | `''` | Colors: `''` (white and blue) or `'slate'` (gray and blue) |
 | `badges` | `[]` | More badges under the database name: `[text, tone]`, tone is `neutral`, `warning` or `preview` |
 
 **`readOnly` and `hide` only change the interface, they are not a protection.** To prevent writes, log in with a database

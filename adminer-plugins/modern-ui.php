@@ -7,7 +7,7 @@
 */
 class AdminerModernUi extends Adminer\Plugin
 {
-    /** @var array{assets: string, readOnly: ?bool, hide: string[], shortcuts: bool, badges: array<array{string, string}>} */
+    /** @var array{assets: string, readOnly: ?bool, hide: string[], shortcuts: bool, theme: string, badges: array<array{string, string}>} */
     private $options;
 
     /** @var array<array{string, string}> table and column of the references of WordPress drawn in the database schema */
@@ -38,11 +38,12 @@ class AdminerModernUi extends Adminer\Plugin
     *   hide: commands to hide, by URL parameter (sql, import, dump, database, privileges, create, view, ...); also lang, logout
     *     and server (in the breadcrumb), useful if Adminer is opened by another application
     *   shortcuts: false disables the keyboard shortcuts of the plugin, those of Adminer stay
+    *   theme: colors, '' (white and blue) or 'slate' (gray and blue)
     *   badges: more badges under the database name, [text, tone], tone is neutral, warning or preview
     */
     public function __construct(array $options = [])
     {
-        $this->options = $options + ['assets' => 'adminer-plugins/modern-ui/', 'readOnly' => null, 'hide' => [], 'shortcuts' => true, 'badges' => []];
+        $this->options = $options + ['assets' => 'adminer-plugins/modern-ui/', 'readOnly' => null, 'hide' => [], 'shortcuts' => true, 'theme' => '', 'badges' => []];
     }
 
     private function readOnly(): bool
@@ -72,6 +73,7 @@ class AdminerModernUi extends Adminer\Plugin
     {
         // Adminer\JUSH is not defined yet on the pages without a connection
         echo ' modern-ui' . (defined('Adminer\JUSH') ? ' modern-ui-' . Adminer\JUSH : '') . ($this->readOnly() ? ' modern-ui-readonly' : '');
+        echo $this->options['theme'] === 'slate' ? ' modern-ui-slate' : '';
         foreach (['lang', 'logout', 'server'] as $name) {
             echo in_array($name, $this->options['hide'], true) ? " modern-ui-no-$name" : '';
         }
@@ -94,7 +96,10 @@ class AdminerModernUi extends Adminer\Plugin
         $tables = $inDb ? Adminer\table_status('', true) : [];
         $adminer->syntaxHighlighting($tables);
 
-        echo '<div class="nav-db">';
+        $toggle = Adminer\h($this->lang('Show or hide the menu'));
+        echo '<div class="nav-db"><button type="button" id="sidebar-toggle" class="icon-button jsonly" title="' . $toggle . '" aria-label="' . $toggle
+            . '" aria-expanded="true"><span class="ico ico-sidebar"></span></button>'
+            . '<span class="brand"><i class="ico ico-database"></i><span>Adminer<small>' . $this->lang('Database manager') . '</small></span></span>';
         // false: databasesPrint() flushes the output too and flushing twice in a row breaks the gzip compression
         if (Adminer\DB != '' && !Adminer\support('scheme') && $adminer->databases(false) === [Adminer\DB]) {
             echo '<span class="nav-label">' . $this->lang('Database') . '</span><strong>' . Adminer\h(Adminer\DB) . '</strong>';
@@ -198,6 +203,12 @@ class AdminerModernUi extends Adminer\Plugin
             'database' => $this->lang('Database'),
             'data' => $this->lang('Data'),
             'table' => is_string($current) ? $current : '',
+            'sections' => $this->lang('Sections of the structure'),
+            'indexes' => $this->lang('Indexes'),
+            'foreign-keys' => $this->lang('Foreign keys'),
+            'checks' => $this->lang('Checks'),
+            'triggers' => $this->lang('Triggers'),
+            'none' => $this->lang('None in this table.'),
             'keys' => $this->options['shortcuts'] ? $this->shortcuts($inDb, $tables) : null,
             'keysText' => [
                 'shortcuts' => $this->lang('Keyboard shortcuts'),
@@ -292,10 +303,13 @@ class AdminerModernUi extends Adminer\Plugin
             // <span> because the box would take it for the table name
             $items .= '<li><a href="' . Adminer\h(Adminer\ME . 'select=' . Adminer\url_escape($table)) . '"' . ($active ? ' aria-current="page"' : '')
                 . ' class="select' . ($view || $this->readOnly() ? ' view' : '') . '" title="' . Adminer\h($table) . '">'
-                . '<i class="ico ico-' . ($view ? 'view' : 'table') . '"></i>' . $name . "</a></li>\n";
+                . '<i class="ico ico-' . ($view ? 'view' : 'table') . '"></i><b>' . $name . '</b></a>'
+                // only for the mouse: with the keyboard the same page is in the tabs of the table and has a shortcut
+                . ($this->allowed($view ? 'view' : 'create') ? '<a class="alter" tabindex="-1" aria-hidden="true" title="' . Adminer\h($this->lang($view ? 'Alter view' : 'Alter structure'))
+                    . '" href="' . Adminer\h(Adminer\ME . ($view ? 'view=' : 'create=') . Adminer\url_escape($table)) . '"><i class="ico ico-edit"></i></a>' : '') . "</li>\n";
         }
         $filter = Adminer\h($this->lang('Filter tables'));
-        echo '<div class="nav-group nav-tables"><span class="nav-label">' . $this->lang('Tables') . " ($count)</span>"
+        echo '<div class="nav-group nav-tables"><span class="nav-label">' . $this->lang('Tables') . " <span class='count'>$count</span></span>"
             . "<input type='search' id='nav-filter' placeholder='$filter' aria-label='$filter'><p id='nav-count' class='sr-only' role='status'></p><ul id='tables'>\n$items</ul></div>\n";
         return true;
     }
@@ -532,6 +546,14 @@ class AdminerModernUi extends Adminer\Plugin
             'contains' => 'contiene',
             'Value' => 'Valore',
             'Operator' => 'Operatore',
+            'Show or hide the menu' => 'Mostra o nascondi il menu',
+            'Database manager' => 'Gestione del database',
+            'Sections of the structure' => 'Sezioni della struttura',
+            'Indexes' => 'Indici',
+            'Foreign keys' => 'Chiavi esterne',
+            'Checks' => 'Vincoli',
+            'Triggers' => 'Trigger',
+            'None in this table.' => 'Nessuno in questa tabella.',
             'Keyboard shortcuts' => 'Scorciatoie da tastiera',
             'Go to' => 'Vai a',
             'In the page' => 'Nella pagina',

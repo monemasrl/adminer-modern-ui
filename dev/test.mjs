@@ -52,7 +52,7 @@ ok('no duplicate links', !await ev(visible('#content .links.hover')));
 ok('icons of tables and views', await ev(`document.querySelectorAll('#tables .ico-view').length === 1 && document.querySelectorAll('#tables .ico-table').length === 9`));
 ok('database can be changed', await ev(`${visible('#dbs select')} || ${visible('.nav-db strong')}`));
 ok('logout and user are visible', await ev(visible('#logout')));
-ok('logout does not cover the sidebar', await ev(`document.querySelector('.nav-foot').getBoundingClientRect().bottom <= document.querySelector('.logout').getBoundingClientRect().top + 1`));
+ok('logout does not cover the sidebar', await ev(`document.querySelector('.logout').getBoundingClientRect().bottom <= document.querySelector('.nav-group').getBoundingClientRect().top`));
 await click(`document.querySelector('[name=query]').value = 'pizzas'; document.querySelector('[name=search]').click()`);
 await until(aligned); ok('actions aligned also with search results', await ev(aligned + ` && /wp_posts/.test(document.querySelector('#content ul').innerText)`));
 await go(RW); await ev(`{const f = document.querySelector('#nav-filter'); f.value = 'term'; f.oninput()}`);
@@ -84,7 +84,7 @@ await click(`document.querySelector('#form textarea').value = 'New title'; docum
 await go(RW + '&select=wp_options'); ok('edit form', /New title/.test(await text('#table')));
 await go(RW + '&edit=wp_options'); v = await text('#title'); ok('title of a new row', v === 'New row in wp_options', v);
 await go(RW + '&table=wp_posts'); await shot('structure');
-ok('actions of a table on the right, aligned', await ev(aligned));
+ok('actions of a table on the right, aligned with the sections', await ev(aligned.replace('#content .scrollable', '.section-tabs')));
 v = await text('.db-actions a'); ok('actions of a table', v === 'Alter indexes/Create foreign key/Create check/Create trigger', v);
 for (const x of ['indexes', 'foreign', 'check', 'trigger']) {
   await go(RW + '&table=wp_posts'); await click(`document.querySelector('.db-actions a[href*="${x}="]').click()`);
@@ -109,7 +109,7 @@ await go(RW.replace('&db=site', '')); await shot('server'); v = await ev(`!!docu
 await go(RW); await click(`{const l = document.querySelector('#lang select'); l.value = 'it'; l.form.submit()}`);
 v = await text('.nav-group:not(.nav-tables) a'); ok('Italian', v === 'Tutte le tabelle/Comando SQL/Esporta/Importa', v); v = await text('#title'); ok('Italian title', v.trim() === 'Tabelle', v);
 await go(RW + '&select=wp_posts'); v = await ev(`document.querySelector('#form input[type=submit]').value + document.querySelector('[name="where[0][op]"]').selectedOptions[0].text`); ok('Italian filters', v === 'Applicacontiene', v);
-await click(`{const l = document.querySelector('#lang select'); l.value = 'ar'; l.form.submit()}`); await shot('rtl'); ok('right to left: the sidebar does not cover the content', await ev(`document.documentElement.classList.contains('rtl') && document.querySelector('#menu').getBoundingClientRect().left >= document.querySelector('.scrollable').getBoundingClientRect().right && document.querySelector('.logout').getBoundingClientRect().left >= document.querySelector('.scrollable').getBoundingClientRect().right`)); ok('other languages fall back to English', /All tables/.test(await text('.nav-group a')));
+await click(`{const l = document.querySelector('#lang select'); l.value = 'ar'; l.form.submit()}`); await shot('rtl'); ok('right to left: the sidebar does not cover the content', await ev(`document.documentElement.classList.contains('rtl') && document.querySelector('#menu').getBoundingClientRect().left >= document.querySelector('.scrollable').getBoundingClientRect().right && document.querySelector('.logout').getBoundingClientRect().bottom <= document.querySelector('#breadcrumb').getBoundingClientRect().top && document.querySelector('.logout').getBoundingClientRect().right <= document.querySelector('.nav-db').lastElementChild.getBoundingClientRect().left`)); ok('other languages fall back to English', /All tables/.test(await text('.nav-group a')));
 await click(`{const l = document.querySelector('#lang select'); l.value = 'en'; l.form.submit()}`);
 
 // phone
@@ -205,7 +205,7 @@ await shot('spoken-tables'); await go(RW + '&dump='); await shot('spoken-export'
 
 // keyboard shortcuts
 await send('Page.setBypassCSP', {enabled: true});
-const press = async (key, modifiers = 0, code = key.toUpperCase().charCodeAt(0)) => { const e = {key, modifiers, windowsVirtualKeyCode: code}; await send('Input.dispatchKeyEvent', {type: 'keyDown', ...e, ...(modifiers & 6 ? {} : {text: key})}); await send('Input.dispatchKeyEvent', {type: 'keyUp', ...e}); };
+const press = async (key, modifiers = 0, code = key.toUpperCase().charCodeAt(0)) => { const e = {key, modifiers, windowsVirtualKeyCode: code}; await send('Input.dispatchKeyEvent', {type: 'keyDown', ...e, ...(modifiers & 6 || key.length > 1 ? {} : {text: key})}); await send('Input.dispatchKeyEvent', {type: 'keyUp', ...e}); };
 const search = () => ev(`location.search.replace(/^.*db=site&?/, '')`);
 const jumps = async (from, base, wanted) => { for (const [key, to] of Object.entries(wanted)) { await go(base + from); await ev(`document.activeElement.blur()`); await leave(() => press(key)); v = await search(); ok(`shortcut ${key} from ${from || 'the database'}`, v === to, v); } };
 await jumps('', RW, {s: 'schema=', a: 'database=', n: 'create=', p: 'privileges=', q: 'sql=', x: 'dump='});
@@ -228,6 +228,19 @@ await size(320, 800); v = await ev(`document.querySelector('#shortcuts').scrollW
 // changes not saved: ask before leaving
 await go(RW + '&edit=wp_posts&where%5BID%5D=1'); await ev(`{window.asked = 0; window.confirm = () => { asked++; return false; }; const e = document.querySelector('[name="fields[post_name]"]'); e.value += 'x'; e.dispatchEvent(new Event('input', {bubbles: true})); document.activeElement.blur(); 1}`);
 await press('s'); await sleep(200); v = await ev(`asked + '|' + location.search.includes('edit=')`); ok('shortcuts: unsaved changes are not lost', v === '1|true', v);
+await send('Page.setBypassCSP', {enabled: false});
+
+// bar at the top, sidebar, sections of the structure
+await send('Page.setBypassCSP', {enabled: true}); await size(1360, 900); await go(RW + '&table=wp_posts');
+v = await text('.section-tabs button'); ok('structure: sections with their number', v === 'Columns 9/Indexes 3/Foreign keys 0/Checks 0/Triggers 0', v);
+await ev(`document.querySelector('#tab-columns').focus()`); await press('ArrowRight', 0, 39); v = await ev(`document.activeElement.id + '|' + [...document.querySelectorAll('.section-panel')].filter(e => e.offsetHeight).map(e => e.id)`); ok('structure: arrows change the section', v === 'tab-indexes|panel-indexes', v);
+await ev(`document.querySelector('#tab-triggers').click()`); ok('structure: empty section', /None in this table/.test(await ev(`document.querySelector('#panel-triggers').innerText`))); await audit('structure, empty section');
+await ev(`location.hash = 'indexes'`); await sleep(200); ok('structure: section after a change of the address', await ev(visible('#panel-indexes'))); await go(RW); await go(RW + '&table=wp_posts#indexes'); ok('structure: section from the address', await ev(visible('#panel-indexes')));
+v = await ev(`(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return [r('.nav-db').bottom <= r('#breadcrumb').top, r('.logout').bottom <= r('.nav-db').bottom, r('#breadcrumb .new-row').top === r('#jump input').top]; })()`); ok('bar at the top covers nothing', v.every(Boolean), v);
+await ev(`document.querySelector('#sidebar-toggle').click()`); await go(RW); v = await ev(`${visible('#tables')} + '|' + document.querySelector('#sidebar-toggle').getAttribute('aria-expanded') + '|' + ${visible('.nav-db')}`); ok('sidebar closed, also in the next page', v === 'false|false|true', v); await audit('sidebar closed');
+await ev(`document.activeElement.blur()`); await press('F', 8 | (process.platform === 'darwin' ? 4 : 2), 70); ok('the filter opens the sidebar', await ev(`document.activeElement.id === 'nav-filter'`)); await ev(`document.querySelector('#sidebar-toggle').ariaExpanded === 'true' || document.querySelector('#sidebar-toggle').click(); localStorage.removeItem('modern-ui-sidebar')`);
+await size(810, 800); await go(RW + '&table=wp_posts'); v = await ev(`document.querySelector('.nav-db').lastElementChild.getBoundingClientRect().right <= document.querySelector('.logout').getBoundingClientRect().left`); ok('bar at the top: nothing overlaps at 810px', v); await shot('bar-810');
+await size(1360, 900); const SLATE = 'http://slate.localhost:18439/'; await login(SLATE, 'site'); for (const url of ['', '&select=wp_posts', '&table=wp_posts', '&edit=wp_posts&where%5BID%5D=1', '&sql=', '&schema=']) { await go(SLATE + RW.slice(RW.indexOf('?')) + url); await audit('slate ' + PAGES[url]); }
 await send('Page.setBypassCSP', {enabled: false});
 
 // logout
