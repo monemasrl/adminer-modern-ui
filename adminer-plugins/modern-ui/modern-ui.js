@@ -29,6 +29,17 @@
     toggle.onclick = () => { const open = document.documentElement.classList.contains('sidebar-closed'); sidebar(open); try { localStorage.setItem(SIDEBAR, open ? 'open' : 'closed'); } catch {} };
   }
   // structure: the sections are tabs with the number of their items
+  // import: area for the files, below it the button and the options on one row
+  const file = q.has('import') && $('#sql-file');
+  if (file) {
+    const form = $('#form'), box = file.parentNode, run = $('input[type=submit]:not([name])', box), row = el('div', {className: 'import-run'}, run);
+    form.classList.add('import-form'); run.value = modernUi.import;
+    [...box.childNodes].forEach(n => { if (n.nodeType === 3) n.remove(); });
+    $('label[for=sql-file]').append(`: ${modernUi.dropFiles}`);
+    if ($$(':scope > fieldset', form).length === 1) row.append(...$$(':scope > p > label', form)); // otherwise the options belong to all the boxes
+    box.append(row);
+    ['dragover', 'dragleave', 'drop'].forEach(type => file.addEventListener(type, () => file.classList.toggle('over', type === 'dragover')));
+  }
   const grid = q.get('table') && $('#content > .scrollable');
   if (grid) {
     const sections = [[grid, modernUi.columns, 'columns']];

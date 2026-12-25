@@ -202,6 +202,8 @@ class AdminerModernUi extends Adminer\Plugin
             'dataOf' => $this->lang('Data of {name}'),
             'columnsOf' => $this->lang('Columns of {name}'),
             'unknown' => $this->lang('unknown'),
+            'import' => $this->lang('Import'),
+            'dropFiles' => $this->lang('drag the files here or choose them'),
             'database' => $this->lang('Database'),
             'data' => $this->lang('Data'),
             'table' => is_string($current) ? $current : '',
@@ -466,6 +468,17 @@ class AdminerModernUi extends Adminer\Plugin
         return $this->allowed('import') ? null : false;
     }
 
+    /** Without the default file on the server its button could only fail; other plugins can still set their path */
+    public function importServerPath()
+    {
+        foreach (Adminer\adminer()->plugins as $plugin) {
+            if ($plugin !== $this && method_exists($plugin, 'importServerPath')) {
+                return null;
+            }
+        }
+        return file_exists('adminer.sql') || file_exists('adminer.sql.gz') ? null : '';
+    }
+
     /** Only in the database schema, the other pages see the real foreign keys */
     public function foreignKeys($table)
     {
@@ -604,6 +617,7 @@ class AdminerModernUi extends Adminer\Plugin
             'Data of {name}' => 'Dati di {name}',
             'Columns of {name}' => 'Colonne di {name}',
             'unknown' => 'sconosciuto',
+            'drag the files here or choose them' => 'trascina qui i file o sceglili',
             'SQL editor' => 'Editor SQL',
             'Suggestions' => 'Suggerimenti',
             'User' => 'Utente',

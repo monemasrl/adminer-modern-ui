@@ -109,6 +109,12 @@ await go(RW + '&sql='); await sql("INSERT INTO wp_users(user_login) VALUES('new_
 for (const url of ['&import=', '&dump=', '&schema=', '&privileges=', '&database=', '&procedure=', '&function=', '&event=', '&view=', '&call=count_posts']) {
   await go(RW + url); v = await ev(`!!document.querySelector('#menu .nav-group') && !/Fatal error|Warning:|Deprecated:/.test(document.body.innerText) && document.documentElement.scrollWidth <= innerWidth`); ok('page ' + url, v);
 }
+// import: one button, aligned with its options, and a real file
+await go(RW + '&import='); await shot('import');
+v = await ev(`(() => { const s = [...document.querySelectorAll('#form input[type=submit]')].filter(e => e.offsetHeight), mid = e => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2; }, l = [...document.querySelectorAll('.import-run label')]; return [s.length, s[0].value, l.length, l.every(e => Math.abs(mid(e) - mid(s[0])) < 2), document.querySelector('#sql-file').getBoundingClientRect().bottom < s[0].getBoundingClientRect().top].join('|'); })()`); ok('import: one button on the row of the options', v === '1|Import|2|true|true', v);
+v = await ev(`document.querySelector('#sql-file').offsetWidth / document.querySelector('#form').offsetWidth`); ok('import: the area for the files is wide', v > .9, v);
+await click(`{const t = new DataTransfer(); t.items.add(new File(["INSERT INTO wp_users(user_login) VALUES('imported');"], 'users.sql')); const f = document.querySelector('#sql-file'); f.files = t.files; document.querySelector('.import-run input[type=submit]').click()}`);
+v = await text('#content .message, #content .error'); ok('import: a file', /users\.sql.*1 query executed OK/.test(v), v); await shot('imported');
 await go(RW.replace('&db=site', '')); await shot('server'); v = await ev(`!!document.querySelector('#content form') && ${visible('.nav-group a')} && !document.querySelector('.db-actions')`); ok('page of the server', v);
 
 // languages
