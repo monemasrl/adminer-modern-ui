@@ -187,6 +187,11 @@
       }
       if (!t.matches('.layout')) { $$('thead th', t).forEach(th => { th.scope = 'col'; }); $$('tbody th', t).forEach(th => { th.scope = 'row'; }); }
     });
+    // touch screens: the header is only the name of the column, its type is the name of the button
+    $$('#content thead th > .info').forEach(b => {
+      const name = clean(b.previousElementSibling.textContent);
+      attr(b.parentNode, {'aria-label': name}); attr(b, {'aria-label': `${name}: ${b.title}`});
+    });
     // groups of choices in the layout tables, their name is in the row header
     $$('#content table.layout td').forEach(td => {
       const th = $('th', td.parentNode); if (th && $$('input[type=radio], input[type=checkbox], select', td).length > 1) attr(td, {role: 'group', 'aria-label': clean(th.textContent)});

@@ -311,6 +311,11 @@ html {
 .rtl #jump.fixed { right: auto; left: 32px; }
 @media (max-width: 800px) { .rtl #foot { left: auto; right: 0; } .rtl #menuopen { left: auto; right: 16px; } }
 
+/* touch screens: buttons of Adminer 6.3.4 with the description of a column, next to its name */
+button.link.info { width: 24px; height: 24px; margin-inline-start: 4px; font-size: 12px; line-height: 24px; text-align: center; vertical-align: middle; background: var(--border); color: var(--foreground); opacity: 1; }
+button.link.info::after { content: none; }
+@media (hover: none) { thead th:has(> .info) { white-space: nowrap; } thead th:has(> .info) > a { display: inline-block; min-width: 24px; line-height: 24px; vertical-align: middle; } }
+
 /* options */
 .badge.preview { background: #F5F3FF; color: #5B21B6; }
 .modern-ui-no-lang #lang, .modern-ui-no-logout .logout, .modern-ui-no-server #breadcrumb > a:nth-of-type(2) { display: none; }

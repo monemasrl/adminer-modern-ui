@@ -1,11 +1,14 @@
 // Functional tests in Chrome (DevTools protocol), after dev/start.sh. They change the sample data.
 //   node dev/test.mjs [directory for screenshots]      CHROME=<path> for another executable
+//   TOUCH=1 simulates a touch screen, where Adminer adds buttons with the descriptions of the columns
 import {spawn} from 'node:child_process';
 import {mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 
-const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', PORT = 18565, SHOTS = process.argv[2];
-const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--lang=en', `--remote-debugging-port=${PORT}`,
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', TOUCH = !!process.env.TOUCH, PORT = TOUCH ? 18566 : 18565, SHOTS = process.argv[2];
+// explicit, a computer without a mouse would be taken for a touch screen
+const [hover, pointer] = TOUCH ? [1, 2] : [2, 4];
+const chrome = spawn(CHROME, [`--blink-settings=primaryHoverType=${hover},availableHoverTypes=${hover},primaryPointerType=${pointer},availablePointerTypes=${pointer}`, '--headless=new','--disable-gpu', '--hide-scrollbars', '--lang=en', `--remote-debugging-port=${PORT}`,
   '--user-data-dir=' + mkdtempSync(tmpdir() + '/modern-ui-'), '--window-size=1360,900', 'about:blank'], {stdio: 'ignore'});
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let page;
@@ -42,6 +45,7 @@ ok('login page has its form and languages', await ev(`!!document.querySelector('
 await login('http://127.0.0.1:18437/', 'site');
 ok('login', await ev(`!!document.querySelector('#tables')`));
 
+await go(RW + '&select=wp_posts'); v = await ev(`matchMedia('(hover: none)').matches + '|' + document.querySelectorAll('#table thead .info').length`); ok('buttons with the types of the columns only on touch screens', TOUCH ? /^true\|[1-9]/.test(v) : v === 'false|0', v);
 // list of tables
 await size(1500, 900); await go(RW); await shot('tables');
 const aligned = `(() => { const a = document.querySelector('.db-actions').getBoundingClientRect(), t = document.querySelector('#content .scrollable').getBoundingClientRect(); return a.left >= t.right && Math.abs(a.top - t.top) < 2; })()`;
