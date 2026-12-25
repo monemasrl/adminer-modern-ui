@@ -1,8 +1,9 @@
 # Modern UI for Adminer
 
-A plugin which gives [Adminer](https://www.adminer.org/) a modern interface: a sidebar with a table filter, tabs in the
-pages of a table, a panel with the actions, icons, and a layout which works on phones. It is not a fork: Adminer stays
-unmodified and can be updated on its own.
+A plugin which gives [Adminer](https://www.adminer.org/) a modern interface: a top bar with the main commands, a sidebar with
+a table filter, a path such as `MariaDB » db » site » Table: wp_posts`, tabs in the pages of a table, a panel with the
+actions, keyboard shortcuts, icons, and a layout which works on phones. It is not a fork: Adminer stays unmodified and can
+be updated on its own.
 
 ![List of the tables of a database, with a sidebar on the left and a panel of actions on the right](docs/tables.png)
 
@@ -49,11 +50,11 @@ return [
 | Option | Default | Meaning |
 |---|---|---|
 | `assets` | `adminer-plugins/modern-ui/` | URL of the directory with CSS, JavaScript and font, with a trailing slash |
-| `readOnly` | `null` | `true` or `false` prints a badge under the database name; `true` also hides the commands which write |
+| `readOnly` | `null` | `true` or `false` prints a badge next to the database name; `true` also hides the commands which write |
 | `hide` | `[]` | Commands to hide, by URL parameter: `sql`, `import`, `dump`, `database`, `privileges`, `create`, `view`...; also `lang`, `logout` and `server` (in the breadcrumb), useful if Adminer is opened by another application |
 | `shortcuts` | `true` | `false` disables the keyboard shortcuts of the plugin |
 | `theme` | `''` | Colors: `''` (white and blue) or `'slate'` (gray and blue) |
-| `badges` | `[]` | More badges under the database name: `[text, tone]`, tone is `neutral`, `warning` or `preview` |
+| `badges` | `[]` | More badges next to the database name: `[text, tone]`, tone is `neutral`, `warning` or `preview` |
 
 **`readOnly` and `hide` only change the interface, they are not a protection.** To prevent writes, log in with a database
 user without write privileges.
@@ -94,6 +95,8 @@ report a problem.
   `$translations` in `modern-ui.php`.
 - Light theme only.
 
+The import of `adminer.sql` from the server is shown only if the file exists.
+
 In the list of tables of MySQL and MariaDB, the columns Collation, Data Free, Auto Increment and Comment are hidden.
 
 ## Development
@@ -103,6 +106,7 @@ Requires Docker, Chrome and Node.js 22.
 ```bash
 dev/start.sh          # downloads Adminer (verified by sha256) and starts it with sample data
 node dev/test.mjs     # tests in Chrome; add a directory to save screenshots
+TOUCH=1 node dev/test.mjs   # the same with a simulated touch screen
 dev/stop.sh
 ```
 

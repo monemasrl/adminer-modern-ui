@@ -33,13 +33,13 @@ class AdminerModernUi extends Adminer\Plugin
     /**
     * @param array $options
     *   assets: URL of the modern-ui/ directory, with a trailing slash
-    *   readOnly: null prints nothing, true or false prints a badge under the database name; true also hides the commands
+    *   readOnly: null prints nothing, true or false prints a badge next to the database name; true also hides the commands
     *     which write. It is NOT a protection: use a database user without write privileges.
     *   hide: commands to hide, by URL parameter (sql, import, dump, database, privileges, create, view, ...); also lang, logout
     *     and server (in the breadcrumb), useful if Adminer is opened by another application
     *   shortcuts: false disables the keyboard shortcuts of the plugin, those of Adminer stay
     *   theme: colors, '' (white and blue) or 'slate' (gray and blue)
-    *   badges: more badges under the database name, [text, tone], tone is neutral, warning or preview
+    *   badges: more badges next to the database name, [text, tone], tone is neutral, warning or preview
     */
     public function __construct(array $options = [])
     {
