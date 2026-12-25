@@ -15,7 +15,8 @@ can be fixed for everybody in Adminer is better fixed there.
 ## What the plugin does
 
 - **Keyboard:** the commands can be reached with Tab and the focus is visible. In the database schema, the arrow keys move
-  the table which has the focus.
+  the table which has the focus. The shortcuts with a single key do not work inside fields and can be switched off in their
+  help, as WCAG 2.1.4 asks.
 - **Names and order of reading:** the page is read in the order of the screen, with a link to skip the menu. Every field has
   a name, the links of the rows say which row they are about, the SQL query is read as one sentence, the pages have one main
   heading, the areas of the page are marked, and the filter of the tables announces how many are left.

@@ -7,7 +7,7 @@
 */
 class AdminerModernUi extends Adminer\Plugin
 {
-    /** @var array{assets: string, readOnly: ?bool, hide: string[], badges: array<array{string, string}>} */
+    /** @var array{assets: string, readOnly: ?bool, hide: string[], shortcuts: bool, badges: array<array{string, string}>} */
     private $options;
 
     /** @var array<array{string, string}> table and column of the references of WordPress drawn in the database schema */
@@ -37,11 +37,12 @@ class AdminerModernUi extends Adminer\Plugin
     *     which write. It is NOT a protection: use a database user without write privileges.
     *   hide: commands to hide, by URL parameter (sql, import, dump, database, privileges, create, view, ...); also lang, logout
     *     and server (in the breadcrumb), useful if Adminer is opened by another application
+    *   shortcuts: false disables the keyboard shortcuts of the plugin, those of Adminer stay
     *   badges: more badges under the database name, [text, tone], tone is neutral, warning or preview
     */
     public function __construct(array $options = [])
     {
-        $this->options = $options + ['assets' => 'adminer-plugins/modern-ui/', 'readOnly' => null, 'hide' => [], 'badges' => []];
+        $this->options = $options + ['assets' => 'adminer-plugins/modern-ui/', 'readOnly' => null, 'hide' => [], 'shortcuts' => true, 'badges' => []];
     }
 
     private function readOnly(): bool
@@ -197,12 +198,72 @@ class AdminerModernUi extends Adminer\Plugin
             'database' => $this->lang('Database'),
             'data' => $this->lang('Data'),
             'table' => is_string($current) ? $current : '',
+            'keys' => $this->options['shortcuts'] ? $this->shortcuts($inDb, $tables) : null,
+            'keysText' => [
+                'shortcuts' => $this->lang('Keyboard shortcuts'),
+                'goTo' => $this->lang('Go to'),
+                'inPage' => $this->lang('In the page'),
+                'focusSearch' => $this->lang('Search in the page'),
+                'focusSort' => $this->lang('Open the sorting'),
+                'showShortcuts' => $this->lang('Show the shortcuts'),
+                'jump' => $this->lang('Search tables and pages'),
+                'send' => $this->lang('Send the form'),
+                'saveStay' => $this->lang('Save and stay in the row'),
+                'editValue' => $this->lang('Edit a value in the data'),
+                'click' => $this->lang('click'),
+                'home' => $this->lang('Home of the server'),
+                'singleKeys' => $this->lang('Shortcuts with a single key'),
+                'close' => $this->lang('Close'),
+                'unsaved' => $this->lang('Leave the page? The changes are not saved.'),
+            ],
             'wordpress' => $this->wordpress,
             'wordpressNote' => $this->lang('Dashed links are the known relations of the WordPress tables: the database does not declare them as foreign keys.'),
         ];
         echo Adminer\script('const modernUi = ' . json_encode($config, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ';');
         echo Adminer\script_src($this->asset('modern-ui.js'));
         return true;
+    }
+
+    /**
+    * Pages opened by a single key: only those which the interface offers
+    * @return array<array{string, string, string}> key, URL, label
+    */
+    private function shortcuts(bool $inDb, array $tables): array
+    {
+        if (!$inDb) {
+            return [];
+        }
+        $table = '';
+        foreach (['select', 'table', 'edit', 'create', 'indexes', 'foreign', 'trigger', 'check', 'view'] as $page) {
+            $table = is_string($_GET[$page] ?? null) && $_GET[$page] !== '' ? $_GET[$page] : $table;
+        }
+        $alter = Adminer\support('table') && function_exists('Adminer\alter_table');
+        $database = array_column($this->databaseActions(), 2, 0);
+        $pages = [];
+        if (isset($tables[$table])) {
+            $view = Adminer\is_view($tables[$table]);
+            $name = Adminer\url_escape($table);
+            $pages[] = ['d', "select=$name", $this->lang('Data'), true];
+            $pages[] = ['s', "table=$name", $this->lang('Structure'), Adminer\support('table') || Adminer\support('indexes')];
+            $pages[] = $view
+                ? ['a', "view=$name", $this->lang('Alter view'), Adminer\support('view') && $this->allowed('view')]
+                : ['a', "create=$name", $this->lang('Alter structure'), $alter && $this->allowed('create')];
+            $pages[] = ['n', "edit=$name", $this->lang('New row'), !$view && $this->allowed('edit')];
+        } else {
+            $pages[] = ['s', 'schema=', $this->lang('Database schema'), $this->allowed('schema')];
+            $pages[] = ['a', 'database=', $this->lang('Alter database'), isset($database['database'])];
+            $pages[] = ['n', 'create=', $this->lang('Create table'), isset($database['create'])];
+        }
+        $pages[] = ['p', 'privileges=', $this->lang('Privileges'), isset($database['privileges'])];
+        $pages[] = ['q', 'sql=', $this->lang('SQL command'), Adminer\support('sql') && $this->allowed('sql')];
+        $pages[] = ['x', 'dump=' . Adminer\url_escape($table), $this->lang('Export'), $this->allowed('dump')];
+        $return = [];
+        foreach ($pages as $page) {
+            if ($page[3]) {
+                $return[] = [$page[0], Adminer\ME . $page[1], $page[2]];
+            }
+        }
+        return $return;
     }
 
     private function navLink(string $url, string $label, bool $active): string
@@ -471,6 +532,21 @@ class AdminerModernUi extends Adminer\Plugin
             'contains' => 'contiene',
             'Value' => 'Valore',
             'Operator' => 'Operatore',
+            'Keyboard shortcuts' => 'Scorciatoie da tastiera',
+            'Go to' => 'Vai a',
+            'In the page' => 'Nella pagina',
+            'Search in the page' => 'Cerca nella pagina',
+            'Open the sorting' => 'Apri l’ordinamento',
+            'Show the shortcuts' => 'Mostra le scorciatoie',
+            'Search tables and pages' => 'Cerca tabelle e pagine',
+            'Send the form' => 'Invia il modulo',
+            'Save and stay in the row' => 'Salva e resta nella riga',
+            'Edit a value in the data' => 'Modifica un valore nei dati',
+            'click' => 'clic',
+            'Home of the server' => 'Pagina iniziale del server',
+            'Shortcuts with a single key' => 'Scorciatoie con un solo tasto',
+            'Close' => 'Chiudi',
+            'Leave the page? The changes are not saved.' => 'Lasciare la pagina? Le modifiche non sono salvate.',
             'Skip to content' => 'Vai al contenuto',
             'Menu' => 'Menu',
             'Path' => 'Percorso',

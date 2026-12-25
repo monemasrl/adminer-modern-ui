@@ -317,6 +317,22 @@ html {
 .modern-ui-no-logout #menu { padding-bottom: 20px; }
 .modern-ui-no-server #breadcrumb > a:nth-of-type(3)::before { content: none; }
 
+/* new version of Adminer */
+#menu .nav-foot #version { color: var(--accent-fg); text-decoration: underline; }
+
+/* keyboard shortcuts */
+#shortcuts-open { margin-top: 8px; padding: 0; min-height: 24px; border: 0; background: none; box-shadow: none; font: inherit; font-size: 12px; color: var(--subtle-fg); text-decoration: underline; cursor: pointer; }
+#shortcuts-open:hover { color: var(--foreground, #111827); }
+#shortcuts { box-sizing: border-box; width: 720px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: auto; padding: 24px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: inherit; box-shadow: 0 20px 48px rgba(17,24,39,.25); }
+#shortcuts::backdrop { background: rgba(17,24,39,.4); }
+#shortcuts h2 { margin: 0 0 12px; padding: 0; background: none; border: 0; font-size: 18px; } #shortcuts h3 { margin: 16px 0 4px; font-size: 13px; color: var(--muted-fg); }
+#shortcuts label { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; }
+#shortcuts dl { margin: 0; } #shortcuts dl div { display: flex; align-items: center; gap: 12px; padding: 5px 0; } #shortcuts dt { flex: none; min-width: 108px; } #shortcuts dd { margin: 0; }
+#shortcuts kbd { display: inline-block; min-width: 24px; box-sizing: border-box; margin-inline-end: 4px; padding: 2px 6px; border: 1px solid var(--input); border-radius: 6px; background: var(--muted); font: 600 12px/18px inherit; font-family: inherit; text-align: center; }
+.shortcuts-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; } @media (max-width: 640px) { .shortcuts-lists { grid-template-columns: 1fr; } }
+#shortcuts form { margin: 20px 0 0; text-align: end; }
+#shortcuts button { height: 36px; padding: 0 16px; border: 1px solid var(--input); border-radius: 8px; background: var(--card); color: inherit; font: inherit; font-weight: 500; cursor: pointer; } #shortcuts button:hover { background: var(--muted); }
+
 /* accessibility: targets of at least 24px, high contrast mode of the system */
 .icon { width: 24px; height: 24px; } #content fieldset:not(#form > fieldset) .toggle { display: inline-block; min-height: 24px; line-height: 24px; }
 #nav-count:not(.sr-only) { margin: 8px 12px; color: var(--muted-fg); font-size: 13px; }

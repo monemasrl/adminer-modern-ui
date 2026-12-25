@@ -51,10 +51,31 @@ return [
 | `assets` | `adminer-plugins/modern-ui/` | URL of the directory with CSS, JavaScript and font, with a trailing slash |
 | `readOnly` | `null` | `true` or `false` prints a badge under the database name; `true` also hides the commands which write |
 | `hide` | `[]` | Commands to hide, by URL parameter: `sql`, `import`, `dump`, `database`, `privileges`, `create`, `view`...; also `lang`, `logout` and `server` (in the breadcrumb), useful if Adminer is opened by another application |
+| `shortcuts` | `true` | `false` disables the keyboard shortcuts of the plugin |
 | `badges` | `[]` | More badges under the database name: `[text, tone]`, tone is `neutral`, `warning` or `preview` |
 
 **`readOnly` and `hide` only change the interface, they are not a protection.** To prevent writes, log in with a database
 user without write privileges.
+
+## Keyboard shortcuts
+
+| Key | In a table | Elsewhere in the database |
+|---|---|---|
+| `S` | Structure | Database schema |
+| `A` | Alter structure or view | Alter database |
+| `N` | New row | Create table |
+| `D` | Data | |
+| `O` | Open the sorting (in the data) | |
+| `P` | Privileges | Privileges |
+| `Q` | SQL command | SQL command |
+| `X` | Export the table | Export |
+| `/` | Search in the page | Search in the page |
+| `Ctrl+Shift+F` | Filter tables | Filter tables |
+| `?` | Show the shortcuts | Show the shortcuts |
+
+On a Mac use `⌘` instead of `Ctrl`. Only the available commands have a shortcut. The keys do nothing while you write in a
+field, and they ask before leaving a form with changes. Everyone can switch the single keys off in the help, opened by `?` or by the link at the bottom of the sidebar.
+The shortcuts of Adminer, such as `Ctrl+K` and `Ctrl+Enter`, stay the same.
 
 ## Accessibility
 

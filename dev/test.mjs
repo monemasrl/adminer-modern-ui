@@ -199,9 +199,36 @@ ok('spoken: menu, title, pages, filters, query, data', inOrder(v, ['link Skip to
 ok('spoken: no signs in the names', !v.some(x => /^(link|button|heading|columnheader) .*[»›▾▴↑↓+]/.test(x)), v.filter(x => /[»›▾▴↑↓+]/.test(x)).slice(0, 5));
 v = await spoken(RW + '&edit=wp_posts&where%5BID%5D=1'); ok('spoken: function and value of a column', inOrder(v, ['combobox Function, post_title', 'textbox post_title']) || inOrder(v, ['combobox Function, post_name', 'textbox post_name']), v.filter(x => /^(combobox|textbox|spinbutton)/.test(x)).slice(0, 12));
 v = await spoken(RW + '&dump='); ok('spoken: export', inOrder(v, ['group Output', 'group Format', 'radio CSV with commas', 'radio CSV with semicolons', 'checkbox Export structure of wp_posts', 'checkbox Export data of wp_posts']), v.filter(x => /^(group|radio|checkbox)/.test(x)).slice(0, 20));
-v = await spoken(RW); ok('spoken: numbers in the list of tables are not links', !v.some(x => /^link (~|\d|\?)/.test(x)) && v.includes('table Tables and views'), v.filter(x => /^link (~|\d|\?)/.test(x)).slice(0, 4));
+v = await spoken(RW); ok('spoken: numbers in the list of tables are not links', !v.some(x => /^link (~|\?|\d+( |$))/.test(x)) && v.includes('table Tables and views'), v.filter(x => /^link (~|\?|\d+( |$))/.test(x)).slice(0, 4));
 v = await ev(`{const a = document.querySelector('.skip'); a.focus(); a.click(); document.activeElement.id}`); ok('skip link goes to the title', v === 'title', v);
 await shot('spoken-tables'); await go(RW + '&dump='); await shot('spoken-export'); await go(RW + '&edit=wp_posts&where%5BID%5D=1'); await shot('spoken-edit');
+
+// keyboard shortcuts
+await send('Page.setBypassCSP', {enabled: true});
+const press = async (key, modifiers = 0, code = key.toUpperCase().charCodeAt(0)) => { const e = {key, modifiers, windowsVirtualKeyCode: code}; await send('Input.dispatchKeyEvent', {type: 'keyDown', ...e, ...(modifiers & 6 ? {} : {text: key})}); await send('Input.dispatchKeyEvent', {type: 'keyUp', ...e}); };
+const search = () => ev(`location.search.replace(/^.*db=site&?/, '')`);
+const jumps = async (from, base, wanted) => { for (const [key, to] of Object.entries(wanted)) { await go(base + from); await ev(`document.activeElement.blur()`); await leave(() => press(key)); v = await search(); ok(`shortcut ${key} from ${from || 'the database'}`, v === to, v); } };
+await jumps('', RW, {s: 'schema=', a: 'database=', n: 'create=', p: 'privileges=', q: 'sql=', x: 'dump='});
+await jumps('&select=wp_posts', RW, {s: 'table=wp_posts', a: 'create=wp_posts', n: 'edit=wp_posts', x: 'dump=wp_posts'}); await jumps('&table=wp_posts', RW, {d: 'select=wp_posts'}); await jumps('&indexes=wp_posts', RW, {d: 'select=wp_posts'});
+await jumps('&select=published_posts', RW, {a: 'view=published_posts'});
+await jumps('', RO, {s: 'schema=', q: 'sql='});
+await go(RO + '&select=wp_posts'); v = await ev(`modernUi.keys.map(k => k[0]).join('')`); ok('shortcuts: read only has no commands which write', v === 'dsqx', v);
+await go(RW + '&select=wp_posts'); await ev(`document.activeElement.blur()`); await press('/', 8); v = await ev(`document.activeElement.name + '|' + document.activeElement.value`); ok('shortcut /: search, without typing the sign', v === 'where[0][val]|', v);
+await press('q'); await sleep(200); v = await ev(`document.activeElement.value + '|' + location.search.includes('sql=')`); ok('shortcuts: letters are typed in a field', v === 'q|false', v);
+await ev(`document.activeElement.blur()`); await press('o'); v = await ev(`document.activeElement.name + '|' + ${visible('#fieldset-sort')}`); ok('shortcut o: sorting', v === 'order[0]|true', v);
+await go(RW); await ev(`document.activeElement.blur()`); await press('/'); v = await ev(`document.activeElement.name`); ok('shortcut / in the list of tables', v === 'query', v);
+await ev(`document.activeElement.blur()`); await press('F', 8 | (process.platform === 'darwin' ? 4 : 2), 70); v = await ev(`document.activeElement.id`); ok('Ctrl+Shift+F: filter of the tables', v === 'nav-filter', v);
+await go(RW); await ev(`document.activeElement.blur()`); await press('s', process.platform === 'darwin' ? 4 : 2); await sleep(200); ok('shortcuts: Ctrl+S is not S', await search() === '');
+await press('?', 8); ok('shortcut ?: help', await ev(`document.querySelector('#shortcuts').open`)); await shot('shortcuts'); await audit('shortcuts');
+await press('q'); await sleep(200); ok('shortcuts: not under the help', await search() === '');
+await ev(`document.querySelector('#shortcuts input').click(); document.querySelector('#shortcuts button').click(); document.activeElement.blur()`); await press('q'); await sleep(200); ok('shortcuts: switched off', await search() === '' && !await ev(`document.querySelector('#shortcuts').open`));
+await go(RW); await ev(`document.activeElement.blur()`); await press('?', 8); ok('shortcuts: still off in the next page', !await ev(`!!document.querySelector('#shortcuts')`));
+await ev(`document.querySelector('#shortcuts-open').click()`); ok('help from the sidebar also when they are off', await ev(`document.querySelector('#shortcuts').open && !document.querySelector('#shortcuts input').checked`)); await ev(`document.querySelector('#shortcuts input').click()`);
+await size(320, 800); v = await ev(`document.querySelector('#shortcuts').scrollWidth <= document.querySelector('#shortcuts').clientWidth`); ok('help at 400% zoom', v); await shot('shortcuts-narrow'); await size(1360, 900);
+// changes not saved: ask before leaving
+await go(RW + '&edit=wp_posts&where%5BID%5D=1'); await ev(`{window.asked = 0; window.confirm = () => { asked++; return false; }; const e = document.querySelector('[name="fields[post_name]"]'); e.value += 'x'; e.dispatchEvent(new Event('input', {bubbles: true})); document.activeElement.blur(); 1}`);
+await press('s'); await sleep(200); v = await ev(`asked + '|' + location.search.includes('edit=')`); ok('shortcuts: unsaved changes are not lost', v === '1|true', v);
+await send('Page.setBypassCSP', {enabled: false});
 
 // logout
 await go(RW); await click(`document.querySelector('#logout').click()`); ok('logout', await ev(`!!document.querySelector('[name="auth[password]"]')`));

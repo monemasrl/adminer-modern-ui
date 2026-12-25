@@ -221,6 +221,52 @@
   let waiting = false;
   new MutationObserver(() => { if (!waiting) { waiting = true; setTimeout(() => { waiting = false; speak(); nameFields(); }, 50); } }).observe(document.body, {childList: true, subtree: true});
   $$('#content table:not(.layout) th:empty').forEach(th => th.setAttribute('role', 'cell'));
+  // keyboard shortcuts; the pages come from PHP, which knows what is allowed
+  if (modernUi.keys) {
+    const t = modernUi.keysText, mac = /mac|iphone|ipad/i.test(navigator.platform), STORE = 'modern-ui-shortcuts';
+    let on = true, dirty = false;
+    try { on = localStorage.getItem(STORE) !== 'off'; } catch {} // the storage can be blocked
+    const seen = e => e && e.offsetHeight > 0;
+    const search = () => [$('#fieldset-search input[name$="[val]"]'), $('#content input[type=search][name=query]'), $('#jump input[type=search]')].find(seen);
+    const sort = $('#legend-sort .toggle');
+    const focusSort = () => { if ($('#fieldset-sort').classList.contains('hidden')) sort.click(); const s = $('#fieldset-sort select'); if (s) s.focus(); };
+    const inPage = [['/', () => { const e = search(); if (e) { e.focus(); e.select(); } }, t.focusSearch], ...(sort ? [['o', focusSort, t.focusSort]] : []), ['?', () => help(), t.showShortcuts]];
+    const filter = () => { if (!seen(f)) return false; f.focus(); f.select(); return true; };
+    // changes which would be lost: the forms which only read (the filters, the choice of the rows) do not count
+    document.addEventListener('input', e => { if (e.target.closest('#content form[method=post]') && !e.target.closest('.checkable, #table .check')) dirty = true; });
+    const editable = e => e.isContentEditable || e.matches('textarea, select, input:not([type=checkbox], [type=radio], [type=submit], [type=button], [type=image], [type=file])');
+    let dialog;
+    const help = () => {
+      if (!dialog) {
+        const ctrl = mac ? '⌘' : 'Ctrl', shift = mac ? '⇧' : 'Shift', enter = mac ? '↩' : 'Enter';
+        const list = (name, rows) => rows.length ? [el('h3', {textContent: name}), el('dl', {}, ...rows.map(([keys, text]) => el('div', {}, el('dt', {}, ...keys.map(k => el('kbd', {textContent: k}))), el('dd', {textContent: text}))))] : [];
+        const box = el('input', {type: 'checkbox', checked: on, onchange: () => { on = box.checked; try { localStorage.setItem(STORE, on ? 'on' : 'off'); } catch {} }});
+        const heading = el('h2', {id: 'shortcuts-title', textContent: t.shortcuts});
+        dialog = el('dialog', {id: 'shortcuts'}, heading, el('label', {}, box, ' ' + t.singleKeys),
+          el('div', {className: 'shortcuts-lists'},
+            el('div', {}, ...list(t.goTo, [...modernUi.keys.map(([k, , text]) => [[k.toUpperCase()], text]), [mac ? ['⌃', '⌥', '1'] : ['Alt', 'Shift', '1'], t.home]])),
+            el('div', {}, ...list(t.inPage, [...inPage.map(([k, , text]) => [[k.toUpperCase()], text]), ...(f ? [[[ctrl, shift, 'F'], f.placeholder]] : []), [[ctrl, 'K'], t.jump],
+              [[ctrl, enter], t.send], ...(document.body.classList.contains('modern-ui-readonly') ? [] : [[[ctrl, shift, enter], t.saveStay], [[ctrl, t.click], t.editValue]])]))),
+          el('form', {method: 'dialog'}, el('button', {textContent: t.close})));
+        dialog.setAttribute('aria-labelledby', heading.id);
+        document.body.append(dialog);
+      }
+      if (!dialog.open) dialog.showModal();
+    };
+    document.addEventListener('keydown', e => {
+      if (e.defaultPrevented || e.isComposing || e.repeat || (dialog && dialog.open)) return;
+      const key = e.key.toLowerCase();
+      if ((mac ? e.metaKey && !e.ctrlKey : e.ctrlKey) && e.shiftKey && !e.altKey && key === 'f') { if (filter()) e.preventDefault(); return; }
+      // Shift is allowed for the signs, on many keyboards they need it
+      if (!on || e.ctrlKey || e.metaKey || e.altKey || editable(e.target) || (e.shiftKey && /[a-z]/.test(key))) return;
+      const action = inPage.find(([k]) => k === key), link = modernUi.keys.find(([k]) => k === key);
+      if (!action && !link) return;
+      e.preventDefault();
+      if (action) action[1]();
+      else if (!dirty || confirm(t.unsaved)) location.href = link[1];
+    });
+    const foot = $('.nav-foot'); if (foot) foot.append(el('button', {type: 'button', id: 'shortcuts-open', textContent: t.shortcuts, onclick: help}));
+  }
   // printed after this script
   addEventListener('DOMContentLoaded', () => { const user = $('.logout'); if (user) { attr(user, {role: 'region', 'aria-label': modernUi.user}); attr($('#donation'), {'aria-label': $('#donation')?.title}); }
     // the sidebar is first on the screen: first also in the page, with a link to skip it
