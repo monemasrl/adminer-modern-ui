@@ -258,6 +258,8 @@ v = await ev(`(() => { const r = s => document.querySelector(s).getBoundingClien
 await ev(`document.querySelector('#sidebar-toggle').click()`); await go(RW); v = await ev(`${visible('#tables')} + '|' + document.querySelector('#sidebar-toggle').getAttribute('aria-expanded') + '|' + ${visible('.nav-db')}`); ok('sidebar closed, also in the next page', v === 'false|false|true', v); await audit('sidebar closed');
 await ev(`document.activeElement.blur()`); await press('F', 8 | (process.platform === 'darwin' ? 4 : 2), 70); ok('the filter opens the sidebar', await ev(`document.activeElement.id === 'nav-filter'`)); await ev(`document.querySelector('#sidebar-toggle').ariaExpanded === 'true' || document.querySelector('#sidebar-toggle').click(); localStorage.removeItem('modern-ui-sidebar')`);
 await size(810, 800); await go(RW + '&table=wp_posts'); v = await ev(`document.querySelector('.nav-db').lastElementChild.getBoundingClientRect().right <= document.querySelector('.logout').getBoundingClientRect().left`); ok('bar at the top: nothing overlaps at 810px', v); await shot('bar-810');
+// arrow of the lists
+await go(RW + '&select=wp_posts'); v = await ev(`[...document.querySelectorAll('select')].filter(e => e.offsetWidth && !e.closest('#lang')).map(e => { const s = getComputedStyle(e); return s.appearance === 'none' && s.backgroundImage.startsWith('url') && parseFloat(s.paddingRight) >= 30; })`); ok('lists: arrow far from the border', v.length > 2 && v.every(Boolean), v);
 // main pages next to the database, with the longer Italian texts
 await click(`{const l = document.querySelector('#lang select'); l.value = 'it'; l.form.submit()}`);
 for (const [width, texts] of [[801, false], [1001, false], [1239, false], [1240, true], [1500, true]]) {
