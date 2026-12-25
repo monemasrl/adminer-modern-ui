@@ -64,7 +64,7 @@ report a problem.
 
 ## Compatibility
 
-- Adminer 6.3.3. CSS and JavaScript depend on the HTML of Adminer: check the pages after an update.
+- Adminer 6.3.4. CSS and JavaScript depend on the HTML of Adminer: check the pages after an update.
 - PHP 7.4 or newer.
 - Tested with MariaDB. Other databases supported by Adminer should work but are not tested.
 - A recent browser (CSS `:has()`).
