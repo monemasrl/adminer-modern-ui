@@ -18,3 +18,8 @@ jobs:
       - run: node dev/test.mjs
         env:
           CHROME: google-chrome
+      - run: node dev/test.mjs
+        if: success() || failure()
+        env:
+          CHROME: google-chrome
+          TOUCH: 1

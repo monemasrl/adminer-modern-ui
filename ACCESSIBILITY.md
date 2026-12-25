@@ -29,7 +29,7 @@ can be fixed for everybody in Adminer is better fixed there.
 
 ## What we have tested
 
-Last review: 2026-12-23, plugin 1.3.0 with Adminer 6.3.3 and MariaDB.
+Last review: 2026-12-25, plugin 1.3.2 with Adminer 6.3.4 and MariaDB.
 
 - **Automated:** [axe-core](https://github.com/dequelabs/axe-core) 4.14.1, with its rules for WCAG 2.2 A and AA and its best
   practices, on 24 pages, some of them also in a phone layout and in read only mode. It reports no violations. Automated
