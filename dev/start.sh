@@ -3,8 +3,8 @@
 #   18437 default options, 18438 read only (user site_ro), 18439 theme slate
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=6.3.3
-SHA256=e1f7acd2e36e8d3277f65738f890a4098a363814f58b930f73a62426b48f945b
+VERSION=6.3.4
+SHA256=381360f0f04268ef271cd8a1c4f8e709c689e875381e3b94512a1bdd6d44daa2
 mkdir -p .cache
 if [ ! -f ".cache/adminer-$VERSION.php" ]; then
   curl -fsSL "https://github.com/vrana/adminer/releases/download/v$VERSION/adminer-$VERSION-mysql.php" -o .cache/download

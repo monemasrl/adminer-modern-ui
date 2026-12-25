@@ -119,9 +119,9 @@ await ev(`document.querySelector('#menuopen button').click()`); await sleep(200)
 // read only
 await size(1360, 900); await login('http://localhost:18438/', 'site_ro');
 await go(RO); await shot('readonly'); ok('read only: badge, no actions, no errors', await ev(`${visible('.badge.neutral')} && !document.querySelector('.db-actions') && !/denied/.test(document.querySelector('#content').innerText)`));
-ok('hidden language, logout and server', !await ev(visible('#lang, #logout, #breadcrumb a')));
+ok('hidden language, logout and server', !await ev(visible('#lang, #logout, #breadcrumb a[href]')));
 v = await ev(`(() => { const b = document.querySelector('.badge.preview'); return b && b.offsetHeight && b.textContent; })()`); ok('custom badge is printed as text', v === 'Copy of <site>', v);
-await go(RO + '&select=wp_posts'); v = await ev(`[...document.querySelectorAll('#breadcrumb a')].filter(e => e.offsetWidth).map(e => e.textContent).join()`); ok('breadcrumb without the server', v === 'site', v);
+await go(RO + '&select=wp_posts'); v = await ev(`[...document.querySelectorAll('#breadcrumb a')].filter(e => e.offsetWidth).map(e => e.textContent + (e.href ? '' : ' (no link)')).join()`); ok('breadcrumb without the server', v === 'MariaDB (no link),site', v);
 await go(RO);
 v = await text('.nav-group:not(.nav-tables) a'); ok('read only: no import', v === 'All tables/SQL command/Export', v);
 for (const url of ['', '&select=wp_posts', '&table=wp_posts']) { await go(RO + url); v = await ev(`[...document.querySelectorAll('#content [name=drop], #content [name=delete], #content [name=save], #content .new-row, #content .links.hover, #content [name=import]')].filter(e => e.offsetHeight).length`); ok('read only: nothing which writes in ' + (url || 'the list'), v === 0, v); }
@@ -229,6 +229,24 @@ await size(320, 800); v = await ev(`document.querySelector('#shortcuts').scrollW
 await go(RW + '&edit=wp_posts&where%5BID%5D=1'); await ev(`{window.asked = 0; window.confirm = () => { asked++; return false; }; const e = document.querySelector('[name="fields[post_name]"]'); e.value += 'x'; e.dispatchEvent(new Event('input', {bubbles: true})); document.activeElement.blur(); 1}`);
 await press('s'); await sleep(200); v = await ev(`asked + '|' + location.search.includes('edit=')`); ok('shortcuts: unsaved changes are not lost', v === '1|true', v);
 await send('Page.setBypassCSP', {enabled: false});
+
+// path
+const path = `[...document.querySelectorAll('#breadcrumb > a:not(.new-row), #breadcrumb > .here')].filter(e => e.offsetWidth).map(e => e.textContent.trim()).join(' » ')`;
+for (const [url, name] of Object.entries({
+  '': 'site',
+  '&table=wp_posts': 'site » Table: wp_posts',
+  '&select=wp_posts': 'site » Table: wp_posts',
+  '&select=published_posts': 'site » View: published_posts',
+  '&create=wp_posts': 'site » Table: wp_posts',
+  '&indexes=wp_posts': 'site » Table: wp_posts',
+  '&edit=wp_posts&where%5BID%5D=1': 'site » Table: wp_posts',
+  '&sql=': 'site » SQL command',
+  '&dump=': 'site » Export',
+  '&schema=': 'site » Database schema',
+})) {
+  await go(RW + url); v = await ev(path); ok('path: ' + (url || 'database'), v === 'MariaDB » db » ' + name, v);
+}
+await go('http://127.0.0.1:18437/?server=db&username=site'); v = await ev(path); ok('path: server', v === 'MariaDB » db', v);
 
 // bar at the top, sidebar, sections of the structure
 await send('Page.setBypassCSP', {enabled: true}); await size(1360, 900); await go(RW + '&table=wp_posts');

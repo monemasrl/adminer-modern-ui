@@ -22,8 +22,8 @@ a:link:hover, a:visited:hover, button.link:hover { color: var(--accent-fg); }
 #breadcrumb { position: static; background: none; height: auto; margin: 0 0 6px; padding: 0; font-size: 0; line-height: 18px; display: flex; align-items: center; min-height: 40px; }
 #breadcrumb a { font-size: 13px; color: var(--subtle-fg); }
 #breadcrumb > a { display: inline-flex; align-items: center; min-width: 24px; min-height: 24px; }
-#breadcrumb > a:first-of-type { display: none; }
-#breadcrumb > a:nth-of-type(n+3)::before { content: "›"; content: "›" / ""; margin: 0 6px; }
+#breadcrumb > .here { font-size: 13px; line-height: 24px; font-weight: 500; color: var(--foreground); overflow-wrap: anywhere; }
+#breadcrumb > a ~ :is(a, .here)::before { content: "»"; content: "»" / ""; margin: 0 6px; font-weight: 400; color: var(--subtle-fg); }
 #jump { order: 9; margin-inline-start: auto; }
 #jump input[type="search"] { width: 240px; font-size: 13px; border-radius: 10px; padding: 0 12px; }
 #jump.fixed { background: none; margin: 0; right: 32px; }
@@ -315,7 +315,6 @@ html {
 .badge.preview { background: #F5F3FF; color: #5B21B6; }
 .modern-ui-no-lang #lang, .modern-ui-no-logout .logout, .modern-ui-no-server #breadcrumb > a:nth-of-type(2) { display: none; }
 .modern-ui-no-logout #menu { padding-bottom: 20px; }
-.modern-ui-no-server #breadcrumb > a:nth-of-type(3)::before { content: none; }
 
 /* new version of Adminer */
 #menu .nav-foot #version { color: var(--accent-fg); text-decoration: underline; }
@@ -409,5 +408,5 @@ tbody tr:nth-child(even) > *, .odds tbody tr:nth-child(even) > * { background: v
   .sidebar-closed #menu:has(.nav-db) { width: 0; padding: 0; border: 0; } .sidebar-closed #menu > :not(.nav-db) { display: none; }
   .sidebar-closed #content { margin-inline-start: 0 !important; max-width: 1464px; }
 }
-@media (min-width: 801px) and (max-width: 1000px) { .brand small, .brand > span { display: none; } .nav-db .badge { font-size: 12px; } #menu .nav-db #dbs select { width: 150px; } }
+@media (min-width: 801px) and (max-width: 1000px) { #jump input[type="search"] { width: 120px; }.brand small, .brand > span { display: none; } .nav-db .badge { font-size: 12px; } #menu .nav-db #dbs select { width: 150px; } }
 @media (forced-colors: active) { .count, .avatar, .section-tabs button[aria-selected=true] { border: 1px solid; } }

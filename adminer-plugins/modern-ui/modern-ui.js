@@ -247,8 +247,24 @@
   const path = $('#breadcrumb');
   if (path) {
     path.ariaLabel = modernUi.path;
-    [...path.childNodes].forEach(n => { if (n.nodeType === 3) n.remove(); });
-    const [, server, db] = $$(':scope > a', path);
+    // database system » server » database » type: name, the last part is the current page
+    let rest = ''; // text after the last link
+    [...path.childNodes].forEach(n => { if (n.nodeType === 3) { rest = clean(n.data.replace(/»/g, '')) || rest; n.remove(); } });
+    const links = $$(':scope > a:not(.new-row)', path), [driver, server, db] = links, last = links[links.length - 1];
+    if (document.body.classList.contains('modern-ui-no-server')) attr(driver, {href: null}); // it leads to the login
+    const type = ['procedure', 'function', 'event'].find(k => q.get(k));
+    const object = ['select', 'table', 'create', 'edit', 'indexes', 'foreign', 'check', 'trigger', 'view'].map(k => q.get(k)).find(Boolean);
+    const isView = $$('#tables a.view').some(a => a.textContent.trim() === object);
+    const name = object ? `${modernUi.objects[isView ? 'view' : 'table']}: ${object}`
+      : type ? `${modernUi.objects[type]}: ${q.get(type)}`
+      : home ? q.get('db')
+      : server && title ? title.textContent.trim().split(': ' + q.get('db'))[0] : rest; // the database is already in the path
+    if (object && links.length > 3 && last.textContent.trim() === object) last.textContent = name; // pages of a row, of the indexes...
+    else if (name && !(db && db.textContent.trim() === name)) {
+      const here = el('span', {className: 'here', textContent: name});
+      here.setAttribute('aria-current', 'page');
+      if (last) last.after(here); else path.append(here);
+    }
     $$(':scope > a', path).forEach(a => { a.title = ''; a.removeAttribute('title'); });
     if (server) server.ariaLabel = `${modernUi.server}: ${server.textContent}`; if (db) db.ariaLabel = `${modernUi.database}: ${db.textContent}`;
     attr($('#jump input[type=search]'), {'aria-label': modernUi.searchTables});
