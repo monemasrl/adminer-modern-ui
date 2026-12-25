@@ -106,6 +106,27 @@ class AdminerModernUi extends Adminer\Plugin
         } else {
             $adminer->databasesPrint($missing);
         }
+
+        // main pages, next to the database
+        $pages = ['select', 'table', 'edit', 'create', 'indexes', 'foreign', 'trigger', 'check', 'view', 'sql', 'import', 'dump', 'schema',
+            'procedure', 'function', 'call', 'callf', 'event', 'sequence', 'type', 'database', 'scheme', 'privileges', 'user', 'processlist',
+            'variables', 'status'];
+        $current = $_GET['table'] ?? $_GET['select'] ?? $_GET['edit'] ?? '';
+        $items = [];
+        if ($inDb) {
+            $items['tables'] = $this->navLink(substr(Adminer\ME, 0, -1), $this->lang('All tables'), !array_intersect_key($_GET, array_flip($pages)), 'table');
+        }
+        if (Adminer\support('sql') && $this->allowed('sql')) {
+            $items['sql'] = $this->navLink(Adminer\ME . 'sql=', $this->lang('SQL command'), isset($_GET['sql']) && !isset($_GET['import']), 'sql');
+        }
+        if ($this->allowed('dump')) {
+            $items['dump'] = $this->navLink(Adminer\ME . 'dump=' . Adminer\url_escape(is_string($current) ? $current : ''), $this->lang('Export'), isset($_GET['dump']), 'export');
+        }
+        if (Adminer\support('sql') && $this->allowed('import')) {
+            $items['import'] = $this->navLink(Adminer\ME . 'import=', $this->lang('Import'), isset($_GET['import']), 'import');
+        }
+        echo '<div class="nav-group nav-main">' . implode("\n", $adminer->menuActions($items, $missing)) . "</div>\n";
+
         if ($this->options['readOnly'] !== null) {
             echo $this->readOnly()
                 ? '<span class="badge neutral">' . $this->lang('Read only') . '</span>'
@@ -116,25 +137,6 @@ class AdminerModernUi extends Adminer\Plugin
             echo "<span class='badge $tone'>" . Adminer\h($badge[0]) . '</span>';
         }
         echo "</div>\n";
-
-        $pages = ['select', 'table', 'edit', 'create', 'indexes', 'foreign', 'trigger', 'check', 'view', 'sql', 'import', 'dump', 'schema',
-            'procedure', 'function', 'call', 'callf', 'event', 'sequence', 'type', 'database', 'scheme', 'privileges', 'user', 'processlist',
-            'variables', 'status'];
-        $current = $_GET['table'] ?? $_GET['select'] ?? $_GET['edit'] ?? '';
-        $items = [];
-        if ($inDb) {
-            $items['tables'] = $this->navLink(substr(Adminer\ME, 0, -1), $this->lang('All tables'), !array_intersect_key($_GET, array_flip($pages)));
-        }
-        if (Adminer\support('sql') && $this->allowed('sql')) {
-            $items['sql'] = $this->navLink(Adminer\ME . 'sql=', $this->lang('SQL command'), isset($_GET['sql']) && !isset($_GET['import']));
-        }
-        if ($this->allowed('dump')) {
-            $items['dump'] = $this->navLink(Adminer\ME . 'dump=' . Adminer\url_escape(is_string($current) ? $current : ''), $this->lang('Export'), isset($_GET['dump']));
-        }
-        if (Adminer\support('sql') && $this->allowed('import')) {
-            $items['import'] = $this->navLink(Adminer\ME . 'import=', $this->lang('Import'), isset($_GET['import']));
-        }
-        echo '<div class="nav-group">' . implode("\n", $adminer->menuActions($items, $missing)) . "</div>\n";
         if ($tables) {
             $adminer->tablesPrint($tables);
         }
@@ -284,9 +286,11 @@ class AdminerModernUi extends Adminer\Plugin
         return $return;
     }
 
-    private function navLink(string $url, string $label, bool $active): string
+    /** The title is needed in narrow windows, where only the icon is visible */
+    private function navLink(string $url, string $label, bool $active, string $icon): string
     {
-        return '<a href="' . Adminer\h($url) . '"' . ($active ? ' aria-current="page"' : '') . '>' . Adminer\h($label) . '</a>';
+        return '<a href="' . Adminer\h($url) . '" title="' . Adminer\h($label) . '"' . ($active ? ' aria-current="page"' : '') . '>'
+            . "<i class=\"ico ico-$icon\"></i><span>" . Adminer\h($label) . '</span></a>';
     }
 
     /** One link per table, to its data: the structure is a tab of the page */

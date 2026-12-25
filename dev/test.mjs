@@ -52,7 +52,7 @@ ok('no duplicate links', !await ev(visible('#content .links.hover')));
 ok('icons of tables and views', await ev(`document.querySelectorAll('#tables .ico-view').length === 1 && document.querySelectorAll('#tables .ico-table').length === 9`));
 ok('database can be changed', await ev(`${visible('#dbs select')} || ${visible('.nav-db strong')}`));
 ok('logout and user are visible', await ev(visible('#logout')));
-ok('logout does not cover the sidebar', await ev(`document.querySelector('.logout').getBoundingClientRect().bottom <= document.querySelector('.nav-group').getBoundingClientRect().top`));
+ok('logout does not cover the sidebar', await ev(`document.querySelector('.logout').getBoundingClientRect().bottom <= document.querySelector('.nav-tables').getBoundingClientRect().top`));
 await click(`document.querySelector('[name=query]').value = 'pizzas'; document.querySelector('[name=search]').click()`);
 await until(aligned); ok('actions aligned also with search results', await ev(aligned + ` && /wp_posts/.test(document.querySelector('#content ul').innerText)`));
 await go(RW); await ev(`{const f = document.querySelector('#nav-filter'); f.value = 'term'; f.oninput()}`);
@@ -109,7 +109,7 @@ await go(RW.replace('&db=site', '')); await shot('server'); v = await ev(`!!docu
 await go(RW); await click(`{const l = document.querySelector('#lang select'); l.value = 'it'; l.form.submit()}`);
 v = await text('.nav-group:not(.nav-tables) a'); ok('Italian', v === 'Tutte le tabelle/Comando SQL/Esporta/Importa', v); v = await text('#title'); ok('Italian title', v.trim() === 'Tabelle', v);
 await go(RW + '&select=wp_posts'); v = await ev(`document.querySelector('#form input[type=submit]').value + document.querySelector('[name="where[0][op]"]').selectedOptions[0].text`); ok('Italian filters', v === 'Applicacontiene', v);
-await click(`{const l = document.querySelector('#lang select'); l.value = 'ar'; l.form.submit()}`); await shot('rtl'); ok('right to left: the sidebar does not cover the content', await ev(`document.documentElement.classList.contains('rtl') && document.querySelector('#menu').getBoundingClientRect().left >= document.querySelector('.scrollable').getBoundingClientRect().right && document.querySelector('.logout').getBoundingClientRect().bottom <= document.querySelector('#breadcrumb').getBoundingClientRect().top && document.querySelector('.logout').getBoundingClientRect().right <= document.querySelector('.nav-db').lastElementChild.getBoundingClientRect().left`)); ok('other languages fall back to English', /All tables/.test(await text('.nav-group a')));
+await click(`{const l = document.querySelector('#lang select'); l.value = 'ar'; l.form.submit()}`); await shot('rtl'); ok('right to left: the sidebar does not cover the content', await ev(`document.documentElement.classList.contains('rtl') && document.querySelector('#menu').getBoundingClientRect().left >= document.querySelector('.scrollable').getBoundingClientRect().right && document.querySelector('.logout').getBoundingClientRect().bottom <= document.querySelector('#breadcrumb').getBoundingClientRect().top && document.querySelector('.nav-user').getBoundingClientRect().right <= document.querySelector('.nav-db').lastElementChild.getBoundingClientRect().left`)); ok('other languages fall back to English', /All tables/.test(await text('.nav-group a')));
 await click(`{const l = document.querySelector('#lang select'); l.value = 'en'; l.form.submit()}`);
 
 // phone
@@ -258,6 +258,20 @@ v = await ev(`(() => { const r = s => document.querySelector(s).getBoundingClien
 await ev(`document.querySelector('#sidebar-toggle').click()`); await go(RW); v = await ev(`${visible('#tables')} + '|' + document.querySelector('#sidebar-toggle').getAttribute('aria-expanded') + '|' + ${visible('.nav-db')}`); ok('sidebar closed, also in the next page', v === 'false|false|true', v); await audit('sidebar closed');
 await ev(`document.activeElement.blur()`); await press('F', 8 | (process.platform === 'darwin' ? 4 : 2), 70); ok('the filter opens the sidebar', await ev(`document.activeElement.id === 'nav-filter'`)); await ev(`document.querySelector('#sidebar-toggle').ariaExpanded === 'true' || document.querySelector('#sidebar-toggle').click(); localStorage.removeItem('modern-ui-sidebar')`);
 await size(810, 800); await go(RW + '&table=wp_posts'); v = await ev(`document.querySelector('.nav-db').lastElementChild.getBoundingClientRect().right <= document.querySelector('.logout').getBoundingClientRect().left`); ok('bar at the top: nothing overlaps at 810px', v); await shot('bar-810');
+// main pages next to the database, with the longer Italian texts
+await click(`{const l = document.querySelector('#lang select'); l.value = 'it'; l.form.submit()}`);
+for (const [width, texts] of [[801, false], [1001, false], [1239, false], [1240, true], [1500, true]]) {
+  await size(width, 800); await sleep(100);
+  v = await ev(`(() => {
+    const r = e => e.getBoundingClientRect(), bar = [...document.querySelectorAll('.nav-db > *')].filter(e => e.offsetWidth), links = [...document.querySelectorAll('.nav-db .nav-main a')];
+    return [links.length === 4, links.every(a => a.title && a.querySelector('.ico')), links.every(a => (a.querySelector('span').offsetWidth > 1) === ${texts}),
+      bar.every((e, i) => !i || r(e).left >= r(bar[i - 1]).right), r(bar[bar.length - 1]).right <= r(document.querySelector('#lang')).left, r(document.querySelector('#lang')).right <= r(document.querySelector('.logout')).left,
+      r(document.querySelector('#lang label')).top >= 0 && r(document.querySelector('#lang label')).bottom <= 60, document.querySelector('.lang-code').textContent === 'IT', document.querySelector('#lang select').selectedOptions[0].text === 'Italiano'];
+  })()`);
+  ok('main pages in the bar at ' + width + 'px', v.every(Boolean), v);
+}
+await shot('bar-italian');
+await click(`{const l = document.querySelector('#lang select'); l.value = 'en'; l.form.submit()}`);
 await size(1360, 900); const SLATE = 'http://slate.localhost:18439/'; await login(SLATE, 'site'); for (const url of ['', '&select=wp_posts', '&table=wp_posts', '&edit=wp_posts&where%5BID%5D=1', '&sql=', '&schema=']) { await go(SLATE + RW.slice(RW.indexOf('?')) + url); await audit('slate ' + PAGES[url]); }
 await send('Page.setBypassCSP', {enabled: false});
 

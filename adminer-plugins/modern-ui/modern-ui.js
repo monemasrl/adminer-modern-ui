@@ -326,7 +326,19 @@
     const foot = $('.nav-foot'); if (foot) foot.append(el('button', {type: 'button', id: 'shortcuts-open', textContent: t.shortcuts, onclick: help}));
   }
   // printed after this script
-  addEventListener('DOMContentLoaded', () => { const user = $('.logout'); if (user) { attr(user, {role: 'region', 'aria-label': modernUi.user}); const name = $('span', user); if (name) user.prepend(el('i', {className: 'avatar', ariaHidden: 'true', textContent: name.textContent.trim().charAt(0).toUpperCase()})); attr($('#donation'), {'aria-label': $('#donation')?.title}); }
+  addEventListener('DOMContentLoaded', () => { const user = $('.logout'); if (user) { attr(user, {role: null, 'aria-label': null}); const name = $('span', user); if (name) user.prepend(el('i', {className: 'avatar', ariaHidden: 'true', textContent: name.textContent.trim().charAt(0).toUpperCase()})); attr($('#donation'), {'aria-label': $('#donation')?.title}); }
+    // language before the user: closed it shows only the code, a flag would be the one of a country
+    if (user) {
+      const box = el('div', {className: 'nav-user'}), form = user.closest('form'), lang = $('#lang'), select = lang && $('select', lang);
+      attr(box, {role: 'region', 'aria-label': modernUi.user});
+      form.before(box);
+      if (select) {
+        select.title = select.selectedOptions[0].text;
+        select.after(el('span', {className: 'lang-code', ariaHidden: 'true', textContent: select.value.toUpperCase()}));
+        box.append(lang.closest('form'));
+      }
+      box.append(form);
+    }
     // the sidebar is first on the screen: first also in the page, with a link to skip it
     const foot = $('#foot'), content = $('#content');
     if (foot && content && title) {

@@ -408,5 +408,45 @@ tbody tr:nth-child(even) > *, .odds tbody tr:nth-child(even) > * { background: v
   .sidebar-closed #menu:has(.nav-db) { width: 0; padding: 0; border: 0; } .sidebar-closed #menu > :not(.nav-db) { display: none; }
   .sidebar-closed #content { margin-inline-start: 0 !important; max-width: 1464px; }
 }
-@media (min-width: 801px) and (max-width: 1000px) { #jump input[type="search"] { width: 120px; }.brand small, .brand > span { display: none; } .nav-db .badge { font-size: 12px; } #menu .nav-db #dbs select { width: 150px; } }
+@media (min-width: 801px) and (max-width: 1000px) {
+  #jump input[type="search"] { width: 120px; }
+  .brand > span, .nav-db .nav-label { display: none; } .nav-db { gap: 8px; } .nav-db .badge { font-size: 12px; }
+  #menu .nav-db #dbs label { font-size: 0; } #menu .nav-db #dbs select { width: 150px; }
+}
+/* main pages next to the database: icon and text, only the icon if there is no space */
+html {
+  --ico-sql: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 17 6-6-6-6'/%3E%3Cpath d='M12 19h8'/%3E%3C/svg%3E");
+  --ico-export: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3Cpath d='M12 15V3'/%3E%3C/svg%3E");
+  --ico-import: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpath d='m17 8-5-5-5 5'/%3E%3Cpath d='M12 3v12'/%3E%3C/svg%3E");
+}
+.ico-sql { --i: var(--ico-sql); } .ico-export { --i: var(--ico-export); } .ico-import { --i: var(--ico-import); }
+.nav-main { align-self: stretch; } .nav-main a { gap: 8px; }
+@media (min-width: 801px) {
+  .nav-main { flex-direction: row; align-self: center; }
+  .nav-main a { min-height: 36px; padding: 0 10px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+}
+@media (min-width: 801px) and (max-width: 1239px) { .nav-main a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (min-width: 1240px) and (max-width: 1439px) { .nav-db:has(.badge) .nav-main a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (min-width: 1440px) and (max-width: 1639px) { .nav-db:has(.badge ~ .badge) .nav-main a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (forced-colors: active) { .count, .avatar, .section-tabs button[aria-selected=true] { border: 1px solid; } }
+
+/* language and user: at the right of the bar, at the bottom of the sidebar in narrow windows */
+.nav-user { position: fixed; inset: auto auto 0 0; width: 247px; z-index: 7; display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--card); }
+.nav-user form:last-child { flex: 1; min-width: 0; }
+.js .nav-user .logout { position: static; width: auto; max-width: none; }
+.nav-user #lang, .rtl .nav-user #lang { position: static; padding: 0; }
+.nav-user #lang label { position: relative; display: flex; align-items: center; justify-content: center; height: 36px; min-width: 48px; padding: 0 10px; border: 1px solid var(--input); border-radius: 8px; background: var(--card); font-size: 0; }
+.nav-user #lang label:hover { background: var(--muted); }
+.nav-user #lang label:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* the native list is over the code, transparent */
+.nav-user #lang select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 13px; }
+.lang-code { font-size: 13px; line-height: 18px; font-weight: 600; }
+.lang-code::after { content: "▾"; content: "▾" / ""; margin-inline-start: 5px; font-size: 10px; }
+.rtl .nav-user { left: auto; right: 0; }
+.modern-ui-no-lang.modern-ui-no-logout .nav-user { display: none; }
+@media (max-width: 800px) { .js .nav-user .logout { padding: 0; } .nav-user .avatar { display: none; } }
+@media (min-width: 801px) {
+  .nav-user, .rtl .nav-user { inset: 8px 20px auto auto; width: auto; height: 44px; padding: 0; background: none; }
+  .rtl .nav-user { inset: 8px auto auto 20px; }
+  .js .nav-user .logout { max-width: 320px; }
+}
