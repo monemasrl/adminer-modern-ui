@@ -21,7 +21,8 @@ ws.onmessage = e => {
   const m = JSON.parse(e.data);
   if (m.id) pending.get(m.id)(m);
   if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
-  if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errors.push(m.params.entry.text + ' ' + (m.params.entry.url || ''));
+  // Adminer looks for its new versions on its website: the network of the computer is not under test
+  if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && !m.params.entry.url?.startsWith('https://www.adminer.org/version/')) errors.push(m.params.entry.text + ' ' + (m.params.entry.url || ''));
 };
 const send = (method, params = {}) => new Promise(r => { pending.set(++id, r); ws.send(JSON.stringify({id, method, params})); });
 const ev = async expression => { const r = (await send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true})).result; return r?.exceptionDetails ? 'EXCEPTION ' + r.exceptionDetails.exception?.description : r?.result.value; };
