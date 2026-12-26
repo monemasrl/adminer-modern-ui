@@ -48,7 +48,7 @@ await login('http://127.0.0.1:18437/', 'site');
 ok('login', await ev(`!!document.querySelector('#tables')`));
 
 await go(RW + '&select=wp_posts'); v = await ev(`matchMedia('(hover: none)').matches + '|' + document.querySelectorAll('#table thead .info').length`); ok('buttons with the types of the columns only on touch screens', TOUCH ? /^true\|[1-9]/.test(v) : v === 'false|0', v);
-v = await ev(`(() => { const e = document.querySelector('#table td .edit'), r = e.getBoundingClientRect(), b = getComputedStyle(e, '::before'); return [r.width, r.height, getComputedStyle(e).fontSize, b.width, b.maskImage.startsWith('url'), e.title].join('|'); })()`); ok('rows are edited with an icon', v === '24|24|0px|16px|true|edit', v); await shot('data-edit-icon');
+v = await ev(`(() => { const e = document.querySelector('#table td .edit'), r = e.getBoundingClientRect(), b = getComputedStyle(e, '::before'); return [r.width, r.height, getComputedStyle(e).fontSize, b.width, b.maskImage.startsWith('url'), e.title].join('|'); })()`); ok('rows are edited with an icon', v === '24|24|0px|16px|true|edit', v); v = await ev(`document.querySelector('#table tbody tr').getBoundingClientRect().height`); ok('the icon does not make the rows higher', v < 36, v); await shot('data-edit-icon');
 // list of tables
 await size(1500, 900); await go(RW); await shot('tables');
 const aligned = `(() => { const a = document.querySelector('.db-actions').getBoundingClientRect(), t = document.querySelector('#content .scrollable').getBoundingClientRect(); return a.left >= t.right && Math.abs(a.top - t.top) < 2; })()`;

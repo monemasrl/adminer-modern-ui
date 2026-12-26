@@ -140,7 +140,7 @@ tbody tr:hover td, tbody tr:hover th { background: var(--background) !important;
 #table td:not(:has(textarea, input)) { max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
 #table td.check { max-width: none; border-right: 1px solid var(--border); white-space: nowrap; z-index: 1; }
 /* the text stays for screen readers and for the tooltip set by the script */
-#table td .edit { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-inline-end: 6px; border-radius: 6px; font-size: 0; vertical-align: middle; }
+#table td .edit { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-block: -4px; margin-inline-end: 6px; border-radius: 6px; font-size: 0; vertical-align: middle; }
 #table td .edit, #table td .edit:visited { color: var(--muted-fg); }
 #table td .edit::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--ico-edit) center/contain no-repeat; mask: var(--ico-edit) center/contain no-repeat; }
 #table td .edit:hover { background: var(--accent); color: var(--accent-fg); }
